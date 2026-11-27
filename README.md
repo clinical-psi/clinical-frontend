@@ -1,4 +1,23 @@
-# React + TypeScript + Vite
+# Mindo
+
+Clinical management platform. Brand assets:
+- `public/favicon.svg`: compact M mark for browser tabs and navigation.
+- `public/mindo-logo.svg`: full mark and wordmark for light backgrounds.
+- `public/mindo-logo-connection.svg`: alternative with interlocking links.
+- `public/mindo-logo-balance.svg`: alternative with concentric arches and a stable base.
+
+The mark combines two rounded arches into an M, using indigo and mint.
+Navigation renders the mark beside live text to support light and dark themes.
+The document title is `Mindo | Gestión clínica`.
+
+Interior styling is centralized in the Mantine theme in `src/main.tsx` and the
+shared tokens in `src/index.css`; `src/App.css` covers navigation and calendar
+controls. The primary palette is `mindo` (indigo) with mint accents, rounded
+surfaces, and soft shadows. Existing blue/green/red/yellow/gray palettes remain
+unchanged to preserve patient and appointment status badge colors. Specialist
+agenda colors and calendar event status treatments are also preserved.
+
+## React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

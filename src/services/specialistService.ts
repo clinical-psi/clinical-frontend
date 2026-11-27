@@ -7,6 +7,8 @@ import type {
 import type { CreateSpecialistRequest } from "../types/create-specialist";
 
 export const specialistService = {
+  updateConfiguration: specialistsApi.updateConfiguration,
+  updateSchedulingPermission: specialistsApi.updateSchedulingPermission,
   getSelfProfile: specialistsApi.getSelfProfile,
   activateSelf: specialistsApi.activateSelf,
   getAccess: specialistsApi.getAccess,

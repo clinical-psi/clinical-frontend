@@ -129,6 +129,10 @@ export function PatientEditForm({
   async function handlePatientSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
+    if (!editingPatientId && !can("patients.create")) {
+      setError("No tienes permiso para crear pacientes.");
+      return;
+    }
     setError("");
 
     const isEmailValid =
@@ -160,6 +164,8 @@ export function PatientEditForm({
     const request: CreatePatientRequest = {
       ...patientForm,
       email: patientForm.email?.trim() === "" ? null : patientForm.email,
+      phoneNumber:
+        patientForm.phoneNumber?.trim() === "" ? null : patientForm.phoneNumber,
       specialistId: canAssignSpecialist
         ? patientForm.specialistId || null
         : undefined,
@@ -199,6 +205,7 @@ export function PatientEditForm({
   }
 
   function handleOpenChangeStatusModal() {
+    if (!can("patients.changeStatus")) return;
     setIsChangeStatusModalOpen(true);
     setActivePatientForStatus({
       id: editingPatientId,
@@ -250,6 +257,10 @@ export function PatientEditForm({
   }, [editingPatientId, canAssignSpecialist]);
 
   async function handleQuickStatusChange(patientId: string, newStatus: string) {
+    if (!can("patients.changeStatus")) {
+      setError("No tienes permiso para cambiar el estado del paciente.");
+      return;
+    }
     try {
       const fullPatient = await patientService.updateStatus(
         patientId,
@@ -302,7 +313,7 @@ export function PatientEditForm({
 
           <Group gap="md" align="center">
             {/* El selector de  estado solo se muestra si estamos en modo Edición */}
-            {editingPatientId && (
+            {editingPatientId && can("patients.changeStatus") && (
               <Button
                 size="xs"
                 variant="light"
@@ -420,7 +431,6 @@ export function PatientEditForm({
                     <PhoneInput
                       className="text-field"
                       label="Teléfono/Celular de contacto"
-                      required
                       value={patientForm.phoneNumber}
                       onChange={(fullPhone, isValid) => {
                         setIsPhoneValid(isValid);
@@ -563,9 +573,8 @@ export function PatientEditForm({
                   <Group justify="space-between">
                     <Title order={4}>Contactos de emergencia</Title>
                     <Button
-                      variant="default"
-                      size="xs"
-                      leftSection={<IconPlus size={14} />}
+                      variant="light"
+                      leftSection={<IconPlus size={16} />}
                       onClick={() =>
                         setEmergencyContacts((current) => [
                           ...current,
@@ -752,20 +761,22 @@ export function PatientEditForm({
         </Tabs>
       </Paper>
 
-      <ChangeStatusModal
-        open={isChangeStatusModalOpen}
-        patient={activePatientForStatus}
-        onClose={() => {
-          setActivePatientForStatus({
-            ...activePatientForStatus,
-            status: activePatientForStatus?.status ?? "",
-          });
-          setIsChangeStatusModalOpen(false);
-        }}
-        onConfirm={async (patientId, newStatus) => {
-          await handleQuickStatusChange(patientId, newStatus);
-        }}
-      />
+      {can("patients.changeStatus") && (
+        <ChangeStatusModal
+          open={isChangeStatusModalOpen}
+          patient={activePatientForStatus}
+          onClose={() => {
+            setActivePatientForStatus({
+              ...activePatientForStatus,
+              status: activePatientForStatus?.status ?? "",
+            });
+            setIsChangeStatusModalOpen(false);
+          }}
+          onConfirm={async (patientId, newStatus) => {
+            await handleQuickStatusChange(patientId, newStatus);
+          }}
+        />
+      )}
     </Container>
   );
 }

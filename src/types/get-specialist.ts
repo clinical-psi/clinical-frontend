@@ -4,6 +4,8 @@ export type Specialist = {
   lastName: string;
   shortName: string;
   agendaColor?: string;
+  canScheduleAppointments?: boolean;
+  notifyOnAppointment?: boolean;
   user?: {
     userId: string;
     email?: string | null;

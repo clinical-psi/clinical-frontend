@@ -6,10 +6,24 @@ import { isValidPhoneNumber, type CountryCode } from "libphonenumber-js";
 interface PhoneInputProps {
   value?: string;
   className?: string;
+  /** Sin numero, emite "" y es valido solo si el campo es opcional. */
   onChange?: (fullPhoneNumber: string, isValid: boolean) => void;
   label?: string;
   error?: string;
   required?: boolean;
+}
+
+function getPhoneValue(
+  countryCode: string,
+  digits: string,
+  country: CountryCode,
+  required = false,
+) {
+  const fullNumber = digits ? `${countryCode}${digits}` : "";
+  const isValid = fullNumber
+    ? isValidPhoneNumber(fullNumber, country)
+    : !required;
+  return { fullNumber, isValid };
 }
 
 const COUNTRY_CODES: { value: string; label: string; country: CountryCode }[] =
@@ -38,6 +52,7 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
   useEffect(() => {
     if (!value) {
       setPhoneNumber("");
+      onChange?.("", !required);
       return;
     }
 
@@ -52,27 +67,40 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
       setPhoneNumber(digitsOnly);
 
       // Notificamos al padre la validez inicial del valor cargado
-      const valid = isValidPhoneNumber(value, matchedCountry.country);
+      const { isValid: valid } = getPhoneValue(
+        matchedCountry.value,
+        digitsOnly,
+        matchedCountry.country,
+        required,
+      );
       if (onChange) {
-        onChange(value, valid);
+        onChange(digitsOnly ? value : "", valid);
       }
     } else {
       const digitsOnly = value.replace(/\D/g, "");
       setPhoneNumber(digitsOnly);
 
       // Usamos el código de país actual (por defecto PE o el que esté seleccionado)
-      const fullCombined = `${countryCode}${digitsOnly}`;
-      const valid = isValidPhoneNumber(fullCombined, countryIso);
+      const { fullNumber: fullCombined, isValid: valid } = getPhoneValue(
+        countryCode,
+        digitsOnly,
+        countryIso,
+        required,
+      );
 
       setPhoneNumber(digitsOnly);
       if (onChange) {
         onChange(fullCombined, valid); // Notificamos al padre con el formato completo y su validez real
       }
     }
-  }, [value]);
+  }, [value, required]);
 
-  const fullNumber = `${countryCode}${phoneNumber}`;
-  const isValid = isValidPhoneNumber(fullNumber, countryIso);
+  const { isValid } = getPhoneValue(
+    countryCode,
+    phoneNumber,
+    countryIso,
+    required,
+  );
 
   const isInternalError = touched && phoneNumber.length > 0 && !isValid;
   const currentError =
@@ -84,8 +112,12 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
     setPhoneNumber(numericValue);
     setTouched(true);
 
-    const combined = `${countryCode}${numericValue}`;
-    const validState = isValidPhoneNumber(combined, countryIso);
+    const { fullNumber: combined, isValid: validState } = getPhoneValue(
+      countryCode,
+      numericValue,
+      countryIso,
+      required,
+    );
 
     if (onChange) {
       onChange(combined, validState);
@@ -101,8 +133,12 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
     const newIso = foundCountry ? foundCountry.country : "PE";
     setCountryIso(newIso);
 
-    const combined = `${newCode}${phoneNumber}`;
-    const validState = isValidPhoneNumber(combined, newIso);
+    const { fullNumber: combined, isValid: validState } = getPhoneValue(
+      newCode,
+      phoneNumber,
+      newIso,
+      required,
+    );
 
     if (onChange) {
       onChange(combined, validState);

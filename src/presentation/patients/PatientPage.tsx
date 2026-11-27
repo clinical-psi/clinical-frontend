@@ -15,12 +15,11 @@ import {
   Alert,
   Badge,
 } from "@mantine/core";
-import { IconEdit, IconTrash } from "@tabler/icons-react";
+import { IconEdit } from "@tabler/icons-react";
 import { patientService } from "../../services/patientService";
 import type { GetPatient } from "../../types/get-patient";
 import { PatientEditForm } from "./PatientEditForm";
 import { PATIENT_STATUS_STYLES } from "../../util/constants";
-import { useConfirm, useToast } from "../../components/feedback/feedbackContext";
 
 export function PatientPage() {
   const { roleNames, can } = useRoles();
@@ -33,8 +32,6 @@ export function PatientPage() {
   const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editingPatientId, setEditingPatientId] = useState<string | null>(null);
-  const toast = useToast();
-  const confirm = useConfirm();
 
   const patientPageSize = 10;
   const totalPages = Math.ceil(patientTotal / patientPageSize);
@@ -65,29 +62,6 @@ export function PatientPage() {
   function handlePatientEdit(patient: GetPatient) {
     setEditingPatientId(patient.id ?? patient.patientId ?? null);
     setShowForm(true);
-  }
-
-  function handlePatientDeactivate(patient: GetPatient) {
-    const patientId = patient.id ?? patient.patientId;
-    if (!patientId) return;
-    void confirm({
-      title: "Dar de baja paciente",
-      message: `¿Deseas dar de baja a ${patient.firstName} ${patient.lastName}?`,
-      confirmLabel: "Dar de baja",
-      destructive: true,
-      onConfirm: async () => {
-        await patientService.deactivate(patientId);
-        toast.success("Paciente dado de baja satisfactoriamente");
-        const refreshedPage = await patientService.getAll(
-          roleNames,
-          patientNameFilter,
-          patientPage - 1,
-          patientPageSize,
-        );
-        setPatients(refreshedPage.content);
-        setPatientTotal(refreshedPage.totalElements);
-      },
-    });
   }
 
   if (showForm) {
@@ -141,14 +115,14 @@ export function PatientPage() {
             Total: {patientTotal} pacientes
           </Text>
         </div>
-        <Button
+        {can("patients.create") && <Button
           onClick={() => {
             setEditingPatientId(null);
             setShowForm(true);
           }}
         >
           Nuevo Paciente
-        </Button>
+        </Button>}
       </Group>
 
       {error && (
@@ -166,7 +140,9 @@ export function PatientPage() {
           <Alert title="Sin resultados">
             {patientNameFilter
               ? "No hay pacientes que coincidan con tu búsqueda"
-              : "No hay pacientes registrados. Haz clic en 'Nuevo Paciente' para crear uno."}
+              : can("patients.create")
+                ? "No hay pacientes registrados. Haz clic en 'Nuevo Paciente' para crear uno."
+                : "No hay pacientes asignados."}
           </Alert>
         ) : (
           <>
@@ -237,17 +213,6 @@ export function PatientPage() {
                           >
                             <IconEdit size={16} />
                           </ActionIcon>
-                          {can("patients.deactivate") && (
-                            <ActionIcon
-                              size="sm"
-                              color="red"
-                              variant="default"
-                              onClick={() => handlePatientDeactivate(patient)}
-                              title="Dar de baja"
-                            >
-                              <IconTrash size={16} />
-                            </ActionIcon>
-                          )}
                         </Group>
                       </Table.Td>
                     </Table.Tr>

@@ -198,7 +198,7 @@ const EMPTY_CREATE_FORM = {
   appointmentEndDate: "",
   notes: "",
   tags: [] as string[],
-  paidIndicator: false,
+  paidIndicator: true,
 };
 
 type OverlapColumn = { column: number; columns: number };
@@ -328,6 +328,9 @@ function AppointmentsCalendar() {
   const [now, setNow] = useState(() => Date.now());
   const toast = useToast();
   const { isAdmin } = useRoles();
+  const canScheduleAppointments = isAdmin || specialists.some(
+    (specialist) => specialist.canScheduleAppointments === true,
+  );
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -356,6 +359,7 @@ function AppointmentsCalendar() {
     ]).then(([specs, locs]) => {
       setSpecialists(specs);
       setLocations(locs);
+      if (!isAdmin) setSelectedSpecialistIds(specs.map((specialist) => String(specialist.id)));
     });
   });
 
@@ -578,6 +582,10 @@ function AppointmentsCalendar() {
   ]);
 
   function handleSelectRange(selection: DateSelectArg) {
+    if (!canScheduleAppointments) {
+      selection.view.calendar.unselect();
+      return;
+    }
     setEditingAppointmentId(null);
     setEditingLocation(null);
     selection.view.calendar.unselect();
@@ -613,6 +621,7 @@ function AppointmentsCalendar() {
   }
 
   function handleOpenCreateModal() {
+    if (!canScheduleAppointments) return;
     setEditingAppointmentId(null);
     setEditingLocation(null);
     const nextAvailableHourStart = getNextAvailableHourOfDay(new Date());
@@ -668,6 +677,10 @@ function AppointmentsCalendar() {
   function handleSaveAppointment(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (savingAppointment) return;
+    if (!editingAppointmentId && !canScheduleAppointments) {
+      toast.error("No tienes permiso para agendar citas.");
+      return;
+    }
     const f = createFormData;
 
     if (!f.patientId) {
@@ -741,7 +754,7 @@ function AppointmentsCalendar() {
       {/* Filters */}
       <Paper p="md" radius="md" bg="var(--surface)">
         <Group grow mb="md">
-          <MultiSelect
+          {isAdmin && <MultiSelect
             label="Especialistas"
             className="text-field"
             placeholder="Selecciona especialistas"
@@ -750,7 +763,7 @@ function AppointmentsCalendar() {
             onChange={setSelectedSpecialistIds}
             searchable
             clearable
-          />
+          />}
 
           <MultiSelect
             label="Tipo de Sesión"
@@ -798,9 +811,9 @@ function AppointmentsCalendar() {
           </Button>
         </Group>
 
-        <Button onClick={handleOpenCreateModal} fullWidth>
+        {canScheduleAppointments && <Button onClick={handleOpenCreateModal} fullWidth>
           Agendar Cita
-        </Button>
+        </Button>}
       </Paper>
       <Modal
         opened={showCalendarHelp}
@@ -903,7 +916,7 @@ function AppointmentsCalendar() {
               height="auto"
               events={combinedEvents}
               selectMirror={true}
-              selectable={true}
+              selectable={canScheduleAppointments}
               select={handleSelectRange}
               datesSet={handleDatesSet}
               eventClick={handleEventClick}

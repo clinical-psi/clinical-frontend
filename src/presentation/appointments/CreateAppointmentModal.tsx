@@ -44,7 +44,7 @@ export function CreateAppointmentModal({
 
   const isPresencial = formData.appointmentMode === "INPERSON";
 
-  const { roleNames, can } = useRoles();
+  const { roleNames, can, isAdmin } = useRoles();
   const [patientQuery, setPatientQuery] = useState("");
   const [patientResults, setPatientResults] = useState<GetPatient[]>([]);
 
@@ -130,6 +130,7 @@ export function CreateAppointmentModal({
             }
             required
             searchable
+            disabled={!isAdmin}
           />
 
           {/* Session Type */}

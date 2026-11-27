@@ -1,6 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { MantineProvider, Modal } from "@mantine/core";
+import {
+  ActionIcon, Alert, Badge, Button, Input, MantineProvider, Modal, Paper,
+  Table, Tabs, Tooltip,
+} from "@mantine/core";
 import type { MantineThemeOverride } from "@mantine/core";
 import "@mantine/core/styles.css";
 import "./index.css";
@@ -8,8 +11,25 @@ import App from "./App.tsx";
 import { FeedbackProvider } from "./components/feedback/FeedbackProvider";
 
 const theme: MantineThemeOverride = {
-  primaryColor: "blue",
+  primaryColor: "mindo",
+  primaryShade: 6,
+  defaultRadius: "md",
+  fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, sans-serif",
+  headings: {
+    fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, sans-serif",
+    fontWeight: "650",
+  },
+  radius: { xs: "6px", sm: "10px", md: "14px", lg: "20px", xl: "28px" },
+  shadows: {
+    sm: "0 4px 16px rgba(36, 48, 99, 0.05)",
+    md: "0 8px 24px rgba(36, 48, 99, 0.08)",
+    lg: "0 16px 48px rgba(36, 48, 99, 0.12)",
+  },
   colors: {
+    mindo: [
+      "#edf2ff", "#dbe4ff", "#bac8ff", "#91a7ff", "#748ffc",
+      "#5c7cfa", "#4c6ef5", "#4263eb", "#3b5bdb", "#364fc7",
+    ],
     blue: [
       "#E8F0F7", // 0 - accent-soft
       "#8CB7D7", // 1 - accent-light
@@ -21,7 +41,7 @@ const theme: MantineThemeOverride = {
       "#151D2E", // 7
       "#0F1620", // 8
       "#0A0D15", // 9
-    ] as unknown as any,
+    ],
     gray: [
       "#FAF8F4", // 0 - canvas-alt
       "#F1EEE7", // 1 - canvas
@@ -33,7 +53,7 @@ const theme: MantineThemeOverride = {
       "#111827", // 7
       "#030712", // 8
       "#000000", // 9
-    ] as unknown as any,
+    ],
     green: [
       "#E8F3E9", // 0 - success-soft
       "#B8D9BB", // 1
@@ -45,7 +65,7 @@ const theme: MantineThemeOverride = {
       "#0F2E14", // 7
       "#07160A", // 8
       "#000000", // 9
-    ] as unknown as any,
+    ],
     red: [
       "#F5E8E5", // 0 - danger-soft
       "#E8B8B0", // 1
@@ -57,7 +77,7 @@ const theme: MantineThemeOverride = {
       "#691909", // 7
       "#560C00", // 8
       "#000000", // 9
-    ] as unknown as any,
+    ],
     yellow: [
       "#F7EEDB", // 0 - warm-soft
       "#F0E0B8", // 1
@@ -69,16 +89,41 @@ const theme: MantineThemeOverride = {
       "#80681D", // 7
       "#605308", // 8
       "#000000", // 9
-    ] as unknown as any,
+    ],
   },
   components: {
+    Button: Button.extend({
+      defaultProps: { radius: "sm" },
+      styles: { root: { fontWeight: 600 } },
+    }),
+    ActionIcon: ActionIcon.extend({ defaultProps: { radius: "sm" } }),
+    Input: Input.extend({ defaultProps: { radius: "sm" } }),
+    Paper: Paper.extend({
+      defaultProps: { radius: "lg" },
+      styles: { root: { borderColor: "var(--line)" } },
+    }),
+    Tooltip: Tooltip.extend({
+      defaultProps: { radius: "sm", withArrow: true },
+      styles: { tooltip: { backgroundColor: "var(--ink)", color: "#fff", lineHeight: 1.5 } },
+    }),
+    Badge: Badge.extend({
+      defaultProps: { radius: "xl" },
+      styles: { root: { textTransform: "none", fontWeight: 600, letterSpacing: 0 } },
+    }),
+    Alert: Alert.extend({ defaultProps: { radius: "md" } }),
+    Table: Table.extend({
+      styles: {
+        th: { fontWeight: 600, color: "var(--ink-secondary)" },
+      },
+    }),
+    Tabs: Tabs.extend({ defaultProps: { radius: "sm" } }),
     // Every modal in the app shares the same placement, shape, overlay and title style.
     Modal: Modal.extend({
       defaultProps: {
         centered: true,
-        radius: "md",
+        radius: "lg",
         padding: "lg",
-        overlayProps: { backgroundOpacity: 0.45, blur: 2 },
+        overlayProps: { backgroundOpacity: 0.35, blur: 3 },
       },
       styles: {
         title: { fontWeight: 600, fontSize: "var(--mantine-font-size-lg)" },

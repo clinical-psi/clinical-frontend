@@ -24,7 +24,17 @@ export type GoogleCalendarConnection = {
 };
 export type SpecialistAccessAction = "invite" | "resend" | "cancel" | "revoke" | "restore";
 
+export type SpecialistConfigurationRequest = {
+  agendaColor: string;
+  notifyOnAppointment: boolean;
+  canScheduleAppointments?: boolean;
+};
+
 export const specialistsApi = {
+  updateConfiguration: (id: string, request: SpecialistConfigurationRequest) =>
+    patch<Specialist>(`/specialists/${id}/configuration`, request),
+  updateSchedulingPermission: (id: string, canScheduleAppointments: boolean) =>
+    patch<Specialist>(`/specialists/${id}/scheduling-permission`, { canScheduleAppointments }),
   getSelfProfile: () => get<SelfSpecialist>("/specialists/me/profile"),
   activateSelf: () => post<{ id: number }>("/specialists/me/activate", {}),
   getAccess: (id: string) => get<SpecialistAccess>(`/specialists/${id}/access`),

@@ -7,14 +7,20 @@ export type LocationHallOption = {
   hallName: string;
 };
 
+export type LocationCurrency = "PEN" | "USD" | "EUR";
+
 export type LocationHall = {
   id: number;
   hallName: string;
+  hourlyPrice: number | null;
+  currencyCode: LocationCurrency;
 };
 
 export type Location = {
   id: number;
   name: string;
+  hourlyPrice: number | null;
+  currencyCode: LocationCurrency;
   halls: LocationHall[];
   address: string;
   longitude: number | null;
@@ -23,8 +29,9 @@ export type Location = {
   status: "ACTIVE" | "INACTIVE";
 };
 
-export type WriteLocationRequest = Pick<Location, "address" | "name"> & {
-  halls: Array<{ id?: number; hallName: string }>;
+export type WriteLocationRequest = Pick<Location, "address" | "name" | "hourlyPrice" | "currencyCode"> & {
+  applyPriceToAllHalls: boolean;
+  halls: Array<Omit<LocationHall, "id"> & { id?: number }>;
 };
 
 export type LocationPage = {

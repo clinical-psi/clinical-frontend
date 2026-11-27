@@ -1,4 +1,4 @@
-import { Alert, Button, Group, Stack, Text, Title } from "@mantine/core";
+import { Alert, Badge, Button, Group, Loader, Stack, Text, Title } from "@mantine/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useConfirm, useToast } from "../../components/feedback/feedbackContext";
 import type { GoogleCalendarConnection } from "../../data/http/specialistsApi";
@@ -111,11 +111,19 @@ export function GoogleCalendarSection({ specialistId }: { specialistId: string }
 
   return (
     <Stack gap="xs">
-      <Title order={4}>Google Calendar</Title>
+      <Group justify="space-between">
+        <Title order={4}>Google Calendar</Title>
+        {!connection && !error ? <Loader size="xs" /> : connection && (
+          <Badge variant="light" color={!connection.available ? "gray"
+            : status === "CONNECTED" ? "green" : status === "NEEDS_RECONNECT" ? "orange" : "gray"}>
+            {!connection.available ? "No disponible" : status === "CONNECTED"
+              ? "Conectado" : status === "NEEDS_RECONNECT" ? "Requiere reconexión" : "Sin conectar"}
+          </Badge>
+        )}
+      </Group>
       <Text size="sm" c="dimmed">
-        Envía automáticamente las citas de este especialista a un calendario exclusivo de citas en
-        su Google Calendar. La aplicación no ve ni modifica sus otros calendarios. Los cambios se
-        hacen siempre desde esta aplicación.
+        Envía las citas a un calendario exclusivo de la clínica, sin modificar sus otros
+        calendarios. Gestiona los cambios de las citas desde esta aplicación.
       </Text>
 
       {connection && !connection.available && (

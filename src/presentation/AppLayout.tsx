@@ -39,11 +39,9 @@ export function AppLayout({
   const navigation = (
     <>
       <div className="brand">
-        <span className="brand-mark" aria-hidden="true">
-          TC
-        </span>
+        <img src="/favicon.svg" width={42} height={42} alt="" />
         <div>
-          <strong>Terapia Cercana</strong>
+          <strong>Mindo</strong>
           <span>Gestión clínica</span>
         </div>
       </div>
@@ -103,8 +101,9 @@ export function AppLayout({
             >
               <IconMenu2 size={24} aria-hidden="true" />
             </button>
+            <img src="/favicon.svg" width={32} height={32} alt="" />
             <div className="mobile-header-title">
-              <strong>Terapia Cercana</strong>
+              <strong>Mindo</strong>
               <span>{activeLabel}</span>
             </div>
           </header>

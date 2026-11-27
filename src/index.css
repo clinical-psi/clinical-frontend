@@ -1,20 +1,22 @@
 :root {
   /* Text Colors */
-  --ink: #2c3e50;
-  --ink-secondary: #6b7a86;
+  --ink: #243063;
+  --ink-secondary: #586580;
   --ink-disabled: #a8b3ba;
 
   /* Background Colors */
-  --canvas: #f1eee7;
-  --canvas-alt: #faf8f4;
+  --canvas: #f7f9fd;
+  --canvas-alt: #edf2ff;
   --surface: #ffffff;
-  --muted: #6b7a86;
+  --muted: #586580;
 
   /* Primary Color Palette (Blue) */
-  --accent: #5d90bd;
-  --accent-dark: #3d5f8f;
-  --accent-light: #8cb7d7;
-  --accent-soft: #e8f0f7;
+  --accent: #4c6ef5;
+  --accent-dark: #3b5bdb;
+  --accent-light: #bac8ff;
+  --accent-soft: #edf2ff;
+  --mindo-mint: #99f6df;
+  --mindo-mint-soft: #e6faf3;
 
   /* Secondary/Warm Color (Gold) */
   --warm: #ebc88a;
@@ -27,15 +29,15 @@
   --danger: #c85a54;
   --danger-soft: #f5e8e5;
   --warning: #ebc88a;
-  --info: #5d90bd;
+  --info: #4c6ef5;
 
   /* Border/Line Colors */
-  --line: #e0ddd4;
-  --line-light: #efe8dd;
-  --line-strong: #8cb7d7;
+  --line: #e3e8f3;
+  --line-light: #eef1f7;
+  --line-strong: #bac8ff;
 
   /* Shadow */
-  --shadow: 0 12px 30px rgba(93, 144, 189, 0.08);
+  --shadow: 0 12px 30px rgba(36, 48, 99, 0.08);
 
   /* Typography */
   font:

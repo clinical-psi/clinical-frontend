@@ -51,7 +51,8 @@ export const MENU_ITEMS: MenuItem[] = [
 export const PERMISSIONS = {
   "clinical.read": [ROLES.TENANT_ADMIN, ROLES.SPECIALIST],
   "clinical.write": [ROLES.SPECIALIST],
-  "patients.create": [...STAFF, ROLES.SPECIALIST],
+  "patients.create": ADMINS,
+  "patients.changeStatus": ADMINS,
   "patients.edit": [...STAFF, ROLES.SPECIALIST],
   "patients.deactivate": STAFF,
   "patients.assignSpecialist": STAFF,
