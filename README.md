@@ -17,6 +17,173 @@ surfaces, and soft shadows. Existing blue/green/red/yellow/gray palettes remain
 unchanged to preserve patient and appointment status badge colors. Specialist
 agenda colors and calendar event status treatments are also preserved.
 
+Desktop navigation can collapse into an icon rail using its sidebar toggle.
+Navigation and logout retain accessible labels and hover titles when collapsed.
+Compact screens use the existing drawer; desktop collapse state is retained
+while changing viewport size during the mounted session.
+
+### Navegación de Configuración
+
+El catálogo **Planes y paquetes** y el mantenimiento **Sedes y salas** están
+dentro de **Configuración**, no en el menú principal. Se conservan sus permisos:
+planes para administradores y asistentes, y sedes para administradores de clínica
+y asistentes.
+Configuración usa navegación lateral desde `sm` y un selector de sección en
+móvil, con Servicios y tarifas, Planes y paquetes, Sedes y salas, Usuarios y
+Seguridad según los permisos del usuario. Seguridad contiene el cambio de
+contraseña de la cuenta.
+
+La vista amplia ocupa el área de trabajo con márgenes moderados y un submenú
+de 220 px en escritorio; el contenido utiliza el ancho restante. Los formularios
+pequeños conservan su límite de ancho. El botón **Volver a vista centrada**
+restaura el contenedor y las proporciones anteriores, sin cambiar la sección
+ni desmontar sus formularios. **Probar vista amplia** permite compararlas.
+La elección se mantiene mientras Configuración está abierta; al volver a
+entrar se usa la vista amplia. En móvil se conserva el selector de sección.
+
+La asignación de planes, sus pagos y el seguimiento de sesiones permanecen en
+la pestaña Planes del paciente; la selección de sede/sala permanece en las citas.
+
+### Secciones de pacientes, especialistas y disponibilidad
+
+Las fichas de pacientes y especialistas y Mi disponibilidad usan el área de
+trabajo completa con márgenes moderados. Las pestañas horizontales se sustituyen
+por navegación lateral de 220 px desde `sm` y un selector en móvil, mediante
+`SectionNavigation`. Se conservan las secciones visibles por permisos, las
+opciones clínicas deshabilitadas hasta guardar al paciente y el desmontaje de
+paneles inactivos que ya utilizaban las pestañas.
+
+Disponibilidad dentro de la ficha del especialista usa un selector compacto
+también en escritorio para evitar un tercer menú lateral. Horario semanal,
+excepciones y calendario mantienen sus formularios y acciones existentes.
+Las listas principales de pacientes y especialistas no cambian su distribución.
+
+## Planes y citas
+
+### Usuarios de la clínica
+
+Configuración → Usuarios muestra el título y total de registros con el mismo
+formato que Sedes y salas. **Nuevo usuario** reutiliza el formulario de edición
+(nombre, apellido y email), con un selector exclusivo de **Administrador de
+clínica** (`TENANT_ADMIN`) o **Asistente de clínica** (`TENANT_ASSISTANT`).
+Se envían credenciales temporales por correo y ambos roles deben cambiar la
+contraseña al primer ingreso. El personal con estos dos roles puede cambiar
+entre ellos al editar. Usuarios y especialistas históricos conservan sus roles
+base y la posibilidad existente de añadir o quitar Administrador de clínica.
+
+El asistente puede agendar y editar citas, cambiar sus estados y corregir
+tarifas, pagos y costos conforme a las reglas existentes. Puede gestionar
+pacientes, especialistas, agendas, remuneración, acceso de especialistas y
+todas las secciones de Configuración, incluida la creación y edición de usuarios
+administradores. Los permisos se aplican en la API y en la interfaz y se limitan
+a la clínica actual. No se le concede acceso al dashboard ni a la historia
+clínica por este rol; estos permisos conservan sus reglas anteriores.
+
+Servicios y tarifas filtra únicamente al pulsar **Buscar** o Enter; escribir
+no cambia los resultados hasta enviar la búsqueda, igual que Planes y paquetes.
+
+### Servicios y tarifas por clínica
+
+En **Configuración → Servicios y tarifas**, los administradores crean y editan
+servicios con un nombre, moneda, estado activo y precios independientes para
+virtual y presencial. Cada modalidad puede deshabilitarse. Un precio vacío es
+una tarifa pendiente de configuración; cero es gratuito.
+
+Al agendar una sesión individual se selecciona el servicio. Si solo hay uno
+activo, se selecciona automáticamente y propone su precio según modalidad.
+Cambiar servicio o modalidad propone el precio actual, sin modificar fechas
+ni duración. El administrador puede ajustar monto y moneda para excepciones;
+los especialistas usan la tarifa configurada. Si falta tarifa, se muestra una
+advertencia y se exige un importe explícito, sin reemplazarlo por 120 ni cero.
+Si no hay servicios activos, el administrador puede ingresar un importe manual.
+
+Las citas guardan el nombre del servicio, importe aplicado y moneda. Cambiar el
+catálogo no modifica sus precios; al editar se conserva el importe original
+hasta que el usuario cambie servicio, modalidad o monto. Las citas anteriores
+sin servicio pueden conservarse así. Las retroactivas proponen tarifas actuales.
+Sede/sala y sus costos son independientes del precio al paciente. Los paquetes
+mantienen su propia tarifa y pago, y la cita conserva el servicio del paquete.
+
+Requiere la migración V52. Inicializa «Sesión individual» para cada clínica
+con ambas modalidades habilitadas, moneda PEN y precios vacíos para que el
+administrador configure sus importes. No se modifica ninguna cita anterior.
+
+### Formulario compacto y paquetes por servicio
+
+El formulario usa dos columnas desde el breakpoint `sm` y una sola columna en
+móvil, en orden paciente/especialista, servicio/modalidad y fecha inicio/fin.
+Si solo hay un servicio seleccionado disponible, se muestra como texto.
+No existe un selector separado de tipo de sesión o cobro: **Paquete (opcional)**
+incluye «Sin paquete — cobro por sesión». Si no hay paquetes compatibles, el
+selector se oculta y se muestra «Cobro por sesión».
+
+Los paquetes se filtran por el servicio seleccionado. Elegir uno muestra el
+selector de sesión a su lado (debajo en móvil) y un resumen del importe y pago
+heredados, en lugar de tarifa, moneda y switch. Las citas sin paquete muestran
+tarifa con moneda en la etiqueta y el switch de pago. «Cambiar moneda» despliega
+la opción para administradores; si falta moneda, se muestra abierta.
+Notas y etiquetas están en **Información adicional**, cerrado inicialmente y
+abierto si la cita contiene esos datos. No se agregan pasos ni duración de sesión.
+
+En Configuración → Planes y paquetes, cada plan requiere un servicio. La asignación al paciente guarda su
+ID y nombre, además de precio y sesiones; cambiar el plan no modifica paquetes
+adquiridos. V53 deja los planes y paquetes existentes sin asociación, sin
+adivinar su servicio. El administrador debe asociar los planes desde su edición;
+en Planes del paciente puede asociar el servicio a paquetes antiguos una sola
+vez, con confirmación, sin modificar citas anteriores. Hasta entonces no pueden
+usarse para citas nuevas; una cita existente conserva su paquete anterior.
+
+En el detalle de cita se muestra una acción principal y un menú «Más acciones»
+para correcciones, edición y cancelación. Los administradores disponen de
+**Editar importes** en citas no canceladas: tarifa al paciente, pago realizado,
+costo total de sala/sede y comisión por sesión, con hasta dos decimales.
+En citas de paquete, tarifa y pago permanecen bloqueados y se gestionan desde
+el paquete; los costos sí son corregibles. El sueldo se informa, no se multiplica
+por cita ni se edita aquí. Los cambios conservan valor anterior, nuevo, usuario
+y fecha. Cambiar solo el pago no afecta los ingresos del dashboard; modificar
+tarifas o costos de una cita atendida sí cambia su resultado histórico.
+El formulario carga los importes desde un endpoint exclusivo para administradores,
+permite reintentar errores y rechaza cambios si la cita cambió mientras se editaba.
+
+Los costos se capturan automáticamente al agendar, también en citas retroactivas,
+usando la configuración actual: tarifa de sala si existe o, en su defecto, de sede
+(sin sumar ambas; cero es gratuito), y comisión según modalidad. Cambiar la
+configuración no altera citas guardadas. Cambiar sala actualiza el costo de espacio;
+cambiar modalidad/especialista actualiza la comisión; cambiar duración usa la tarifa guardada.
+No se añaden pasos ni confirmaciones al registro. Requiere la migración V50.
+En citas anteriores sin datos históricos suficientes, Editar importes informa
+que propone los valores actuales antes de guardarlos y auditarlos.
+
+Administradores gestionan el catálogo desde Configuración → Planes y paquetes y asignan planes activos en
+la pestaña Planes del paciente. Cada asignación conserva sus condiciones y puede
+repetirse; los especialistas con acceso al paciente pueden consultarlas.
+Al agendar o editar, se elige una sesión disponible del paquete o una cita
+individual. El importe mostrado antes de guardar es estimado: el servidor
+determina el importe definitivo y valida la disponibilidad. La asignación se
+realiza en línea mediante el selector de plan, el switch «Pago realizado» y
+el botón «Asignar plan», sin popup ni selección de sesiones previas.
+Las sesiones anteriores se registran como citas retroactivas. Las sesiones
+previas ya registradas se conservan para no liberar saldo accidentalmente.
+El pago del paquete se edita desde la tabla con confirmación y se refleja en sus citas no canceladas,
+incluidas las atendidas y no asistidas. Las citas canceladas conservan su pago.
+Las citas de paquetes anteriores conservan su asociación y monto sin migrarlos.
+Los administradores pueden eliminar una asignación sin citas no canceladas, aun
+si registra sesiones previas; se conserva el historial de la asignación y las
+citas canceladas conservan su historial. Las citas atendidas o no asistidas
+ocupan su sesión hasta que se cancelan, incluso después de su horario.
+Las asignaciones activas se numeran por paciente y plan; al eliminar una
+asignación, las posteriores del mismo plan se renumeran. Las citas nuevas
+individuales inician con «Pago realizado» activado; las citas de un paquete
+heredan su pago, que se muestra sin posibilidad de editarlo desde la cita.
+Al convertir una cita de paquete en individual se conserva el último pago
+heredado, que puede modificarse después.
+En la vista mensual se muestran hasta tres o cuatro citas por día según el
+ancho del calendario; el enlace «X más» abre todas las citas de ese día y
+permite consultar cada una. Las vistas de semana y día no tienen ese límite.
+El detalle de una cita virtual consulta el enlace de Google Meet y permite
+reintentar si la sincronización o la creación de la sala aún está pendiente.
+Las notas adicionales de la cita se incluyen en el evento de Google Calendar.
+
 ## React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
@@ -119,7 +286,27 @@ export default defineConfig([
 - Las confirmaciones usan `useConfirm()` (nunca `window.confirm`). Si la acción va en `onConfirm`, el modal muestra la carga, no se puede cerrar mientras procesa y, si falla, sigue abierto y aparece un toast de error.
 - Los modales heredan del tema el centrado, el borde redondeado, el overlay y el estilo del título. Sus pies usan `ModalActions`: Cancelar a la izquierda y la acción principal al final.
 
+## Dashboard administrativo
+
+El menú Dashboard está disponible para administradores. Permite seleccionar
+un mes y moneda y consultar cuatro indicadores: ingresos por citas atendidas,
+remuneraciones, costos de sala y resultado operativo. El gráfico por especialista
+permite filtrar una persona y la evolución muestra 3, 6 o 12 meses hasta el mes
+seleccionado, inclusive. Incluye citas pagadas y pendientes de pago; no
+convierte monedas ni considera otros gastos. El mes en curso es provisional.
+La rentabilidad usa costos guardados en citas y un sueldo por especialista/mes,
+incluso sin citas atendidas. Cambiar el sueldo actualiza el mes en curso, no los
+anteriores. Los cálculos con datos insuficientes se marcan como incompletos.
+Los cambios de estado o de importes de citas pueden alterar el resultado.
+
 ## Registro y acceso de especialistas
+
+En **Editar especialista > Pago al especialista**, los administradores pueden
+registrar una comisión por sesión con importes independientes para modalidad
+virtual y presencial, un sueldo mensual o un sueldo por quincena, con moneda
+PEN, USD o EUR. Las comisiones anteriores sin modalidad se muestran como
+referencia hasta que se registren ambos importes. Los especialistas existentes permanecen sin
+configuración hasta que se registre; esta opción no calcula ni ejecuta pagos.
 
 - En el inicio de sesion, **Registrar mi clinica** permite crear la cuenta y la
   clinica. **Tambien atendere pacientes como especialista en esta clinica**
@@ -168,22 +355,29 @@ export default defineConfig([
 
 ## Sedes
 
-- Solo el Administrador de Clinica (`TENANT_ADMIN`) ve el menu Sedes y puede
+- El Administrador de Clinica (`TENANT_ADMIN`) y el Asistente (`TENANT_ASSISTANT`)
+  acceden a Configuración → Sedes y salas y pueden
   consultar su mantenimiento, registrar, editar y dar de baja sedes de su clinica.
 - El listado usa paginas de 10 registros, busqueda por nombre/oficina/direccion,
   filtro de estado y confirmaciones con el mismo estilo visual de Pacientes.
 - Los campos obligatorios son nombre representativo, direccion completa y al
   menos una oficina o sala. En el formulario puedes agregar, renombrar y retirar
   salas; sus nombres no pueden estar vacios ni repetirse dentro de la sede.
+  Cada sala tiene un combo de modalidad: Virtual o Presencial.
   La ultima sala no se puede retirar. La seleccion en mapas y la captura de coordenadas quedan
   pendientes; no se requiere clave ni proveedor de mapas.
 - La baja es logica (`ACTIVE`/`INACTIVE`): no elimina sedes ni citas existentes.
   Los selectores de citas y disponibilidad usan el catalogo minimo de salas y sedes
-  activas, mostrando `sede - sala`. Las citas presenciales envian `locationHallId`
-  y su detalle muestra sede y sala. Al editar una cita existente se conserva
+  activas, mostrando `sede - sala (Virtual/Presencial)`. Al crear o editar una cita,
+  sede y sala son opcionales para ambas modalidades y se pueden limpiar del selector.
+  Se permite elegir cualquier sala sin filtrar por modalidad ni cambiar la modalidad
+  de la cita. Con sala se guarda su costo; sin sala, el costo de espacio es cero.
+  El detalle y Google Calendar muestran la sala también para sesiones virtuales.
+  Al editar una cita existente se conserva
   su sala aunque haya sido retirada o su sede dada de baja; no se ofrece para nuevas citas.
 - Requiere desplegar API y frontend juntos y aplicar V34: los antiguos `hallName`
   se migran a `location_hall` sin perder las citas ni los horarios existentes.
+  V51 agrega la modalidad de sala e inicializa las existentes como presenciales.
 - Si cambia la direccion, se limpian coordenadas y enlace de mapa anteriores para
   no conservar una geolocalizacion incorrecta.
 

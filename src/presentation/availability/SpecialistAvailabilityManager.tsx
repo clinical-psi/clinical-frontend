@@ -1,10 +1,5 @@
 import { useState } from "react";
 import { Stack, Tabs } from "@mantine/core";
-import {
-  IconCalendarEvent,
-  IconCalendarOff,
-  IconClockHour4,
-} from "@tabler/icons-react";
 import { useToast, type ToastSeverity } from "../../components/feedback/feedbackContext";
 import type { LocationHallOption } from "../../data/http/locationsApi";
 import type { AvailabilityExceptionRequest } from "../../types/availability";
@@ -19,14 +14,16 @@ import {
   type AvailabilityExceptionFormDefaults,
 } from "./AvailabilityExceptionModal";
 import { addDays, toDateInput, toDateTimeInput } from "./availabilityUi";
+import { SectionNavigation } from "../../components/SectionNavigation";
 
 export function SpecialistAvailabilityManager({
   specialistId,
+  compactNavigation = false,
 }: {
   specialistId: string;
+  compactNavigation?: boolean;
 }) {
   const [locations, setLocations] = useState<LocationHallOption[]>([]);
-  const [tab, setTab] = useState<string | null>("schedule");
   const [refreshKey, setRefreshKey] = useState(0);
   const toast = useToast();
   const [quickDefaults, setQuickDefaults] =
@@ -80,18 +77,16 @@ export function SpecialistAvailabilityManager({
 
   return (
     <Stack gap="md">
-      <Tabs value={tab} onChange={setTab} keepMounted={false}>
-        <Tabs.List>
-          <Tabs.Tab value="schedule" leftSection={<IconClockHour4 size={16} />}>
-            Horario semanal
-          </Tabs.Tab>
-          <Tabs.Tab value="exceptions" leftSection={<IconCalendarOff size={16} />}>
-            Excepciones
-          </Tabs.Tab>
-          <Tabs.Tab value="calendar" leftSection={<IconCalendarEvent size={16} />}>
-            Calendario
-          </Tabs.Tab>
-        </Tabs.List>
+      <SectionNavigation
+        label="Secciones de disponibilidad"
+        defaultValue="schedule"
+        compact={compactNavigation}
+        sections={[
+          { value: "schedule", label: "Horario semanal" },
+          { value: "exceptions", label: "Excepciones" },
+          { value: "calendar", label: "Calendario" },
+        ]}
+      >
 
         <Tabs.Panel value="schedule" pt="md">
           <WeeklyScheduleEditor
@@ -116,7 +111,7 @@ export function SpecialistAvailabilityManager({
             onSelectRange={handleCalendarSelect}
           />
         </Tabs.Panel>
-      </Tabs>
+      </SectionNavigation>
 
       {quickDefaults && (
         <AvailabilityExceptionModal

@@ -12,7 +12,10 @@ import {
   Title,
   Tooltip,
 } from "@mantine/core";
-import { useConfirm, type ToastSeverity } from "../../components/feedback/feedbackContext";
+import {
+  useConfirm,
+  type ToastSeverity,
+} from "../../components/feedback/feedbackContext";
 import {
   IconChevronLeft,
   IconChevronRight,
@@ -161,7 +164,10 @@ export function AvailabilityExceptionsPanel({
             horario semanal.
           </Text>
         </div>
-        <Button leftSection={<IconPlus size={16} />} onClick={() => openModal(null)}>
+        <Button
+          leftSection={<IconPlus size={16} />}
+          onClick={() => openModal(null)}
+        >
           Nueva excepción
         </Button>
       </Group>

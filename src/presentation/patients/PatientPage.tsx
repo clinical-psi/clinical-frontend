@@ -14,6 +14,7 @@ import {
   Loader,
   Alert,
   Badge,
+  Paper,
 } from "@mantine/core";
 import { IconEdit } from "@tabler/icons-react";
 import { patientService } from "../../services/patientService";
@@ -66,7 +67,7 @@ export function PatientPage() {
 
   if (showForm) {
     return (
-      <Container size="lg" py="xl">
+      <>
         <PatientEditForm
           editingPatientId={editingPatientId}
           onCancel={() => {
@@ -102,7 +103,7 @@ export function PatientPage() {
             refreshPage();
           }}
         />
-      </Container>
+      </>
     );
   }
 
@@ -115,124 +116,128 @@ export function PatientPage() {
             Total: {patientTotal} pacientes
           </Text>
         </div>
-        {can("patients.create") && <Button
-          onClick={() => {
-            setEditingPatientId(null);
-            setShowForm(true);
-          }}
-        >
-          Nuevo Paciente
-        </Button>}
+        {can("patients.create") && (
+          <Button
+            onClick={() => {
+              setEditingPatientId(null);
+              setShowForm(true);
+            }}
+          >
+            Nuevo Paciente
+          </Button>
+        )}
       </Group>
 
-      {error && (
-        <Alert title="Error" color="red" mb="md">
-          {error}
-        </Alert>
-      )}
-
-      <Stack gap="md">
-        {loading ? (
-          <Group justify="center" mt="xl">
-            <Loader />
-          </Group>
-        ) : getFilteredPatients().length === 0 ? (
-          <Alert title="Sin resultados">
-            {patientNameFilter
-              ? "No hay pacientes que coincidan con tu búsqueda"
-              : can("patients.create")
-                ? "No hay pacientes registrados. Haz clic en 'Nuevo Paciente' para crear uno."
-                : "No hay pacientes asignados."}
+      <Paper shadow="sm" p="lg" radius="md">
+        {error && (
+          <Alert title="Error" color="red" mb="md">
+            {error}
           </Alert>
-        ) : (
-          <>
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                setPatientPage(1);
-                setPatientNameFilter(search.trim());
-              }}
-            >
-              <Group>
-                <TextInput
-                  type="search"
-                  name="search_query_patients"
-                  autoComplete="off"
-                  placeholder="Buscar por nombres, apellidos o email"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  style={{ flex: 1 }}
-                />
-                <Button type="submit" variant="default">
-                  Buscar
-                </Button>
-              </Group>
-            </form>
-            <Table.ScrollContainer minWidth={700}>
-              <Table striped highlightOnHover verticalSpacing="sm">
-                <Table.Thead>
-                  <Table.Tr>
-                    <Table.Th>Paciente</Table.Th>
-                    <Table.Th>Correo</Table.Th>
-                    <Table.Th>Celular</Table.Th>
-                    <Table.Th></Table.Th>
-                    <Table.Th w={120}>Acciones</Table.Th>
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
-                  {getFilteredPatients().map((patient) => (
-                    <Table.Tr key={patient.id ?? patient.patientId}>
-                      <Table.Td>
-                        <strong>
-                          {patient.firstName} {patient.lastName}
-                        </strong>
-                      </Table.Td>
-                      <Table.Td>{patient.email || "—"}</Table.Td>
-                      <Table.Td>{patient.phoneNumber || "—"}</Table.Td>
-                      <Table.Td>
-                        <Badge
-                          key={PATIENT_STATUS_STYLES[patient.status]?.label}
-                          variant="light"
-                          size="sm"
-                          color={
-                            PATIENT_STATUS_STYLES[patient.status]?.color ??
-                            "gray"
-                          }
-                        >
-                          {PATIENT_STATUS_STYLES[patient.status]?.label ??
-                            "Desconocido"}
-                        </Badge>
-                      </Table.Td>
-                      <Table.Td>
-                        <Group gap="xs">
-                          <ActionIcon
-                            size="sm"
-                            variant="default"
-                            onClick={() => handlePatientEdit(patient)}
-                            title="Editar paciente"
-                          >
-                            <IconEdit size={16} />
-                          </ActionIcon>
-                        </Group>
-                      </Table.Td>
-                    </Table.Tr>
-                  ))}
-                </Table.Tbody>
-              </Table>
-            </Table.ScrollContainer>
-
-            {totalPages > 1 && (
-              <Group justify="center" mt="md">
-                <Pagination
-                  value={patientPage}
-                  onChange={setPatientPage}
-                  total={totalPages}
-                />
-              </Group>
-            )}
-          </>
         )}
-      </Stack>
+
+        <Stack gap="md">
+          {loading ? (
+            <Group justify="center" mt="xl">
+              <Loader />
+            </Group>
+          ) : getFilteredPatients().length === 0 ? (
+            <Alert title="Sin resultados">
+              {patientNameFilter
+                ? "No hay pacientes que coincidan con tu búsqueda"
+                : can("patients.create")
+                  ? "No hay pacientes registrados. Haz clic en 'Nuevo Paciente' para crear uno."
+                  : "No hay pacientes asignados."}
+            </Alert>
+          ) : (
+            <>
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  setPatientPage(1);
+                  setPatientNameFilter(search.trim());
+                }}
+              >
+                <Group>
+                  <TextInput
+                    type="search"
+                    name="search_query_patients"
+                    autoComplete="off"
+                    placeholder="Buscar por nombres, apellidos o email"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    style={{ flex: 1 }}
+                  />
+                  <Button type="submit" variant="default">
+                    Buscar
+                  </Button>
+                </Group>
+              </form>
+              <Table.ScrollContainer minWidth={700}>
+                <Table striped highlightOnHover verticalSpacing="sm">
+                  <Table.Thead>
+                    <Table.Tr>
+                      <Table.Th>Paciente</Table.Th>
+                      <Table.Th>Correo</Table.Th>
+                      <Table.Th>Celular</Table.Th>
+                      <Table.Th></Table.Th>
+                      <Table.Th w={120}>Acciones</Table.Th>
+                    </Table.Tr>
+                  </Table.Thead>
+                  <Table.Tbody>
+                    {getFilteredPatients().map((patient) => (
+                      <Table.Tr key={patient.id ?? patient.patientId}>
+                        <Table.Td>
+                          <strong>
+                            {patient.firstName} {patient.lastName}
+                          </strong>
+                        </Table.Td>
+                        <Table.Td>{patient.email || "—"}</Table.Td>
+                        <Table.Td>{patient.phoneNumber || "—"}</Table.Td>
+                        <Table.Td>
+                          <Badge
+                            key={PATIENT_STATUS_STYLES[patient.status]?.label}
+                            variant="light"
+                            size="sm"
+                            color={
+                              PATIENT_STATUS_STYLES[patient.status]?.color ??
+                              "gray"
+                            }
+                          >
+                            {PATIENT_STATUS_STYLES[patient.status]?.label ??
+                              "Desconocido"}
+                          </Badge>
+                        </Table.Td>
+                        <Table.Td>
+                          <Group gap="xs">
+                            <ActionIcon
+                              size="sm"
+                              variant="default"
+                              onClick={() => handlePatientEdit(patient)}
+                              title="Editar paciente"
+                            >
+                              <IconEdit size={16} />
+                            </ActionIcon>
+                          </Group>
+                        </Table.Td>
+                      </Table.Tr>
+                    ))}
+                  </Table.Tbody>
+                </Table>
+              </Table.ScrollContainer>
+
+              {totalPages > 1 && (
+                <Group justify="center" mt="md">
+                  <Pagination
+                    value={patientPage}
+                    onChange={setPatientPage}
+                    total={totalPages}
+                  />
+                </Group>
+              )}
+            </>
+          )}
+        </Stack>
+      </Paper>
     </Container>
   );
 }

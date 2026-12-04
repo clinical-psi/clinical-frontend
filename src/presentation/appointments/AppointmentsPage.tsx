@@ -6,6 +6,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import FullCalendar from "@fullcalendar/react";
+import esLocale from "@fullcalendar/core/locales/es";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import timeGridPlugin from "@fullcalendar/timegrid";
@@ -34,6 +35,7 @@ import {
   getContrastColor,
   useMantineTheme,
 } from "@mantine/core";
+import { useElementSize } from "@mantine/hooks";
 import { IconHelpCircle, IconX } from "@tabler/icons-react";
 import { useToast } from "../../components/feedback/feedbackContext";
 import { specialistService } from "../../services/specialistService";
@@ -187,8 +189,8 @@ export function TagInput({ tags, onChange }: TagInputProps) {
 }
 
 const EMPTY_CREATE_FORM = {
-  feeAmount: 120,
-  currencyCode: "PEN",
+  feeAmount: "" as number | string,
+  currencyCode: "",
   appointmentMode: "ONLINE" as AppointmentMode,
   specialistId: "",
   locationHallId: "",
@@ -199,6 +201,16 @@ const EMPTY_CREATE_FORM = {
   notes: "",
   tags: [] as string[],
   paidIndicator: true,
+  purchaseId: "",
+  sessionNumber: "",
+  initialPurchaseId: "",
+  initialSessionNumber: "",
+  legacyPlan: false,
+  serviceId: "",
+  initialServiceId: "",
+  initialServiceName: "",
+  initialAppointmentMode: "ONLINE" as AppointmentMode,
+  initialFeeAmount: "",
 };
 
 type OverlapColumn = { column: number; columns: number };
@@ -290,6 +302,7 @@ function syncCalendarLane(content: HTMLElement | null, event: EventApi) {
 }
 
 function AppointmentsCalendar() {
+  const { ref: calendarSizeRef, width: calendarWidth } = useElementSize();
   const theme = useMantineTheme();
   const [specialists, setSpecialists] = useState<Specialist[]>([]);
   const [locations, setLocations] = useState<LocationHallOption[]>([]);
@@ -328,9 +341,11 @@ function AppointmentsCalendar() {
   const [now, setNow] = useState(() => Date.now());
   const toast = useToast();
   const { isAdmin } = useRoles();
-  const canScheduleAppointments = isAdmin || specialists.some(
-    (specialist) => specialist.canScheduleAppointments === true,
-  );
+  const canScheduleAppointments =
+    isAdmin ||
+    specialists.some(
+      (specialist) => specialist.canScheduleAppointments === true,
+    );
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -359,7 +374,10 @@ function AppointmentsCalendar() {
     ]).then(([specs, locs]) => {
       setSpecialists(specs);
       setLocations(locs);
-      if (!isAdmin) setSelectedSpecialistIds(specs.map((specialist) => String(specialist.id)));
+      if (!isAdmin)
+        setSelectedSpecialistIds(
+          specs.map((specialist) => String(specialist.id)),
+        );
     });
   });
 
@@ -598,7 +616,6 @@ function AppointmentsCalendar() {
         selectedSpecialistIds.length === 1 ? selectedSpecialistIds[0] : "",
       appointmentStartDate: formatToDateTime(selection.start),
       appointmentEndDate: formatToDateTime(end),
-      paidIndicator: false,
     }));
     setIsCreateModalOpen(true);
   }
@@ -633,7 +650,6 @@ function AppointmentsCalendar() {
         selectedSpecialistIds.length === 1 ? selectedSpecialistIds[0] : "",
       appointmentStartDate: formatToDateTime(nextAvailableHourStart),
       appointmentEndDate: formatToDateTime(nextAvailableHourEnd),
-      paidIndicator: false,
     }));
     setIsCreateModalOpen(true);
   }
@@ -647,6 +663,7 @@ function AppointmentsCalendar() {
             locationId: appointment.locationHall.locationId,
             name: appointment.locationHall.name ?? "Sede",
             hallName: appointment.locationHall.hallName ?? "",
+            appointmentMode: appointment.locationHall.appointmentMode,
           }
         : null,
     );
@@ -664,10 +681,29 @@ function AppointmentsCalendar() {
       appointmentEndDate: formatToDateTime(
         new Date(appointment.appointmentEndDate),
       ),
-      feeAmount: Number(appointment.feeAmount ?? 0),
-      currencyCode: appointment.currencyCode ?? "PEN",
+      feeAmount: appointment.feeAmount == null ? "" : Number(appointment.feeAmount).toFixed(2),
+      currencyCode: appointment.currencyCode ?? "",
       notes: appointment.notes ?? "",
       paidIndicator: appointment.paidIndicator ?? false,
+      purchaseId:
+        appointment.purchaseId == null ? "" : String(appointment.purchaseId),
+      sessionNumber:
+        appointment.sessionNumber == null
+          ? ""
+          : String(appointment.sessionNumber),
+      initialPurchaseId:
+        appointment.purchaseId == null ? "" : String(appointment.purchaseId),
+      initialSessionNumber:
+        appointment.sessionNumber == null
+          ? ""
+          : String(appointment.sessionNumber),
+      legacyPlan:
+        appointment.plan?.id != null && appointment.purchaseId == null,
+      serviceId: appointment.serviceId == null ? "" : String(appointment.serviceId),
+      initialServiceId: appointment.serviceId == null ? "" : String(appointment.serviceId),
+      initialServiceName: appointment.serviceName ?? "",
+      initialAppointmentMode: appointment.appointmentMode,
+      initialFeeAmount: appointment.feeAmount ?? "",
     });
     setIsViewModalOpen(false);
     setSelectedAppointment(null);
@@ -694,17 +730,24 @@ function AppointmentsCalendar() {
 
     const request: CreateAppointmentRequest = {
       specialistId: f.specialistId,
-      locationHallId:
-        f.appointmentMode === "INPERSON"
-          ? f.locationHallId || undefined
-          : undefined,
+      locationHallId: f.locationHallId || undefined,
       appointmentMode: f.appointmentMode,
       appointmentStartDate: normalizeCalendarDateTime(f.appointmentStartDate),
       appointmentEndDate: normalizeCalendarDateTime(f.appointmentEndDate),
-      feeAmount: String(f.feeAmount),
+      feeAmount: editingAppointmentId && f.initialFeeAmount
+        && f.serviceId === f.initialServiceId && f.appointmentMode === f.initialAppointmentMode
+        && Number(f.feeAmount) === Number(Number(f.initialFeeAmount).toFixed(2))
+        ? f.initialFeeAmount : String(f.feeAmount),
       currencyCode: f.currencyCode,
       notes: f.notes || undefined,
+      serviceId: f.serviceId || null,
+      serviceSelectionSpecified: true,
       paidIndicator: f.paidIndicator,
+      ...(!f.legacyPlan && {
+        planSelectionSpecified: true,
+        purchaseId: f.purchaseId || null,
+        sessionNumber: f.purchaseId ? Number(f.sessionNumber) : null,
+      }),
     };
     setSavingAppointment(true);
     const save = editingAppointmentId
@@ -754,21 +797,23 @@ function AppointmentsCalendar() {
       {/* Filters */}
       <Paper p="md" radius="md" bg="var(--surface)">
         <Group grow mb="md">
-          {isAdmin && <MultiSelect
-            label="Especialistas"
-            className="text-field"
-            placeholder="Selecciona especialistas"
-            data={specialistOptions}
-            value={selectedSpecialistIds}
-            onChange={setSelectedSpecialistIds}
-            searchable
-            clearable
-          />}
+          {isAdmin && (
+            <MultiSelect
+              label="Especialistas"
+              className="text-field"
+              placeholder="Selecciona especialistas"
+              data={specialistOptions}
+              value={selectedSpecialistIds}
+              onChange={setSelectedSpecialistIds}
+              searchable
+              clearable
+            />
+          )}
 
           <MultiSelect
-            label="Tipo de Sesión"
+            label="Modalidad de sesión"
             className="text-field"
-            placeholder="Selecciona tipo de sesión"
+            placeholder="Selecciona modalidad de sesión"
             data={[
               { value: "ONLINE", label: "Virtual" },
               { value: "INPERSON", label: "Presencial" },
@@ -791,7 +836,7 @@ function AppointmentsCalendar() {
             }
           />
         </Group>
-        <Group justify="space-between" gap="sm" mb="md" wrap="wrap">
+        <Group justify="space-between" gap="sm" wrap="wrap">
           {canViewAvailability && (
             <Switch
               label="Mostrar disponibilidad y bloqueos"
@@ -810,10 +855,6 @@ function AppointmentsCalendar() {
             Ayuda del calendario
           </Button>
         </Group>
-
-        {canScheduleAppointments && <Button onClick={handleOpenCreateModal} fullWidth>
-          Agendar Cita
-        </Button>}
       </Paper>
       <Modal
         opened={showCalendarHelp}
@@ -893,14 +934,24 @@ function AppointmentsCalendar() {
             visible={loading}
             loaderProps={{ children: <Loader /> }}
           />
-          <div style={{ minHeight: "600px" }}>
+          <div
+            ref={calendarSizeRef}
+            className="appointments-calendar"
+            style={{ minHeight: "600px" }}
+          >
             <FullCalendar
               plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
               initialView="timeGridWeek"
               headerToolbar={{
                 left: "prev,next today",
                 center: "title",
-                right: "dayGridMonth,timeGridWeek,timeGridDay",
+                right: `dayGridMonth,timeGridWeek,timeGridDay${canScheduleAppointments ? " scheduleAppointment" : ""}`,
+              }}
+              customButtons={{
+                scheduleAppointment: {
+                  text: "Agendar cita",
+                  click: handleOpenCreateModal,
+                },
               }}
               buttonText={{
                 today: "Hoy",
@@ -908,7 +959,15 @@ function AppointmentsCalendar() {
                 week: "Semana",
                 day: "Día",
               }}
-              locale="es"
+              locale={esLocale}
+              views={{
+                dayGridMonth: {
+                  dayMaxEvents:
+                    calendarWidth > 0 && calendarWidth < 850 ? 3 : 4,
+                  moreLinkClick: "popover",
+                },
+              }}
+              moreLinkContent={({ num }) => `${num} más`}
               firstDay={1}
               allDaySlot={false}
               slotMinTime="08:00:00"
@@ -965,8 +1024,14 @@ function AppointmentsCalendar() {
                       </span>{" "}
                       {info.event.title}
                     </span>
-                    <span className="appointment-status-label">
-                      {status.marker} {status.label}
+                    <span
+                      className="appointment-status-label"
+                      aria-label={status.label}
+                    >
+                      {status.marker}{" "}
+                      <span className="appointment-status-text">
+                        {status.label}
+                      </span>
                     </span>
                   </div>
                 );
@@ -993,31 +1058,33 @@ function AppointmentsCalendar() {
       )}
 
       {/* Create Appointment Modal */}
-      <CreateAppointmentModal
-        key={editingAppointmentId ?? "create"}
-        open={isCreateModalOpen}
-        editing={editingAppointmentId !== null}
-        saving={savingAppointment}
-        specialists={specialists}
-        locations={
-          editingLocation &&
-          !locations.some(
-            (location) => String(location.id) === String(editingLocation.id),
-          )
-            ? [...locations, editingLocation]
-            : locations
-        }
-        formData={createFormData}
-        onFormDataChange={setCreateFormData}
-        onClose={() => {
-          if (savingAppointment) return;
-          setIsCreateModalOpen(false);
-          setEditingAppointmentId(null);
-          setEditingLocation(null);
-          setCreateFormData(EMPTY_CREATE_FORM);
-        }}
-        onSubmit={handleSaveAppointment}
-      />
+      {isCreateModalOpen && (
+        <CreateAppointmentModal
+          key={editingAppointmentId ?? "create"}
+          open={isCreateModalOpen}
+          editing={editingAppointmentId !== null}
+          saving={savingAppointment}
+          specialists={specialists}
+          locations={
+            editingLocation &&
+            !locations.some(
+              (location) => String(location.id) === String(editingLocation.id),
+            )
+              ? [...locations, editingLocation]
+              : locations
+          }
+          formData={createFormData}
+          onFormDataChange={setCreateFormData}
+          onClose={() => {
+            if (savingAppointment) return;
+            setIsCreateModalOpen(false);
+            setEditingAppointmentId(null);
+            setEditingLocation(null);
+            setCreateFormData(EMPTY_CREATE_FORM);
+          }}
+          onSubmit={handleSaveAppointment}
+        />
+      )}
     </Stack>
   );
 }

@@ -29,9 +29,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     return <LoginPage />;
   }
 
-  const isTenantAdmin =
-    user?.roles?.some((role) => role.roleName === "TENANT_ADMIN") ?? false;
-  if (user?.mustChangePassword && !isTenantAdmin) {
+  if (user?.mustChangePassword) {
     return <ForcePasswordChangePage />;
   }
 

@@ -33,9 +33,11 @@ import { useRoles } from "../../hooks/useRoles";
 import { specialistService } from "../../services/specialistService";
 import type { Specialist } from "../../data/http/specialistsApi";
 import { PatientClinicalRecord } from "./PatientClinicalRecord";
+import { PatientPlans } from "./PatientPlans";
 import { PhoneInput } from "../../components/PhoneInput";
 import { useEffect, useState, type FormEvent } from "react";
 import { ChangeStatusModal } from "./ChangeStatusModal";
+import { SectionNavigation } from "../../components/SectionNavigation";
 
 type PatientEditFormProps = {
   editingPatientId: string | null;
@@ -281,7 +283,7 @@ export function PatientEditForm({
   }
 
   return (
-    <Container size="lg" py="xl">
+    <Container fluid px={{ base: "md", sm: "xl" }} py="xl">
       <Paper shadow="sm" p="lg" radius="md" mb="lg">
         {/* Header con título y botón Nueva Cita */}
         <Group justify="space-between" align="center" mb="lg">
@@ -329,20 +331,28 @@ export function PatientEditForm({
           </Group>
         </Group>
 
-        <Tabs defaultValue="general" keepMounted={false}>
-          <Tabs.List>
-            <Tabs.Tab value="general">Datos generales</Tabs.Tab>
-            {canReadClinical && (
-              <Tabs.Tab value="anamnesis" disabled={!editingPatientId}>
-                Anamnesis
-              </Tabs.Tab>
-            )}
-            {canReadClinical && (
-              <Tabs.Tab value="progress" disabled={!editingPatientId}>
-                Evolución
-              </Tabs.Tab>
-            )}
-          </Tabs.List>
+        <SectionNavigation
+          label="Secciones del paciente"
+          defaultValue="general"
+          sections={[
+            { value: "general", label: "Datos generales" },
+            ...(editingPatientId ? [{ value: "plans", label: "Planes" }] : []),
+            ...(canReadClinical
+              ? [
+                  {
+                    value: "anamnesis",
+                    label: "Anamnesis",
+                    disabled: !editingPatientId,
+                  },
+                  {
+                    value: "progress",
+                    label: "Evolución",
+                    disabled: !editingPatientId,
+                  },
+                ]
+              : []),
+          ]}
+        >
           {!editingPatientId && canReadClinical && (
             <Text size="sm" c="dimmed" mt="sm">
               Guarda primero el paciente. Luego podrás registrar su anamnesis y
@@ -740,6 +750,11 @@ export function PatientEditForm({
               </Stack>
             </form>
           </Tabs.Panel>
+          {editingPatientId && (
+            <Tabs.Panel value="plans">
+              <PatientPlans patientId={editingPatientId} />
+            </Tabs.Panel>
+          )}
           {canReadClinical && editingPatientId && (
             <>
               <Tabs.Panel value="anamnesis">
@@ -758,7 +773,7 @@ export function PatientEditForm({
               </Tabs.Panel>
             </>
           )}
-        </Tabs>
+        </SectionNavigation>
       </Paper>
 
       {can("patients.changeStatus") && (

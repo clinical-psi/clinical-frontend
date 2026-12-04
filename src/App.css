@@ -24,6 +24,59 @@
   gap: 11px;
   padding: 0 10px 42px;
 }
+.sidebar-toggle {
+  display: grid;
+  place-items: center;
+  align-self: flex-end;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 12px;
+  color: #edf2ff;
+  background: transparent;
+  border: 1px solid rgba(186, 200, 255, 0.25);
+  border-radius: 10px;
+}
+.sidebar-toggle:hover {
+  background: rgba(186, 200, 255, 0.12);
+}
+.sidebar-toggle:focus-visible {
+  outline: 3px solid var(--mindo-mint);
+  outline-offset: 2px;
+}
+.sidebar-collapsed {
+  width: 80px;
+  flex-basis: 80px;
+  padding-inline: 12px;
+}
+.sidebar-collapsed .sidebar-toggle {
+  align-self: center;
+}
+.sidebar-collapsed .brand {
+  justify-content: center;
+  padding-inline: 0;
+}
+.sidebar-collapsed .brand div,
+.sidebar-collapsed .nav-label,
+.sidebar-collapsed .nav-item-label,
+.sidebar-collapsed .user-info,
+.sidebar-collapsed .logout-label {
+  display: none;
+}
+.sidebar-collapsed .nav-item {
+  justify-content: center;
+}
+.sidebar-collapsed .sidebar-footer {
+  padding-inline: 0;
+}
+.logout-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.logout-button svg {
+  flex-shrink: 0;
+}
 .brand-mark {
   display: grid;
   width: 34px;
@@ -575,6 +628,15 @@ textarea {
   box-shadow: none;
   font-size: 0.82rem;
 }
+.appointments-calendar .fc-toolbar-chunk:has(.fc-scheduleAppointment-button) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.appointments-calendar .fc-toolbar-chunk .fc-scheduleAppointment-button {
+  margin-left: 0;
+}
 .fc .fc-col-header-cell-cushion,
 .fc .fc-daygrid-day-number {
   color: var(--muted);
@@ -667,6 +729,39 @@ textarea {
   border: 1px solid currentColor;
   border-radius: 2px;
   padding: 0 2px;
+}
+.fc .fc-dayGridMonth-view .fc-saved-appointment .appointment-content {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.fc .fc-dayGridMonth-view .fc-saved-appointment .appointment-time,
+.fc .fc-dayGridMonth-view .fc-saved-appointment .appointment-status-label {
+  flex: none;
+}
+.fc .fc-dayGridMonth-view .fc-saved-appointment .appointment-name {
+  flex: 1;
+  min-width: 0;
+}
+.fc .fc-dayGridMonth-view .fc-saved-appointment .appointment-status-text {
+  display: none;
+}
+.fc .fc-dayGridMonth-view .fc-more-popover .appointment-status-text {
+  display: inline;
+}
+.fc .fc-daygrid-more-link {
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.fc .fc-more-popover {
+  max-width: min(320px, 90vw);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgb(36 48 99 / 16%);
+}
+.fc .fc-more-popover .fc-popover-body {
+  max-height: 50vh;
+  overflow-y: auto;
 }
 .fc .fc-event.fc-appointment-readonly {
   cursor: default;

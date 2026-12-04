@@ -8,10 +8,10 @@ import { PatientPage } from "./presentation/patients/PatientPage";
 import { SpecialistsPage } from "./presentation/specialists/SpecialistsPage";
 import { SettingsPage } from "./presentation/configuration/SettingsPage";
 import { MyAvailabilityPage } from "./presentation/availability/MyAvailabilityPage";
-import { LocationsPage } from "./presentation/locations/LocationsPage";
 import { useRoles } from "./hooks/useRoles";
 import type { MenuItemId } from "./config/permissions";
 import { SpecialistInvitationPage } from "./presentation/SpecialistInvitationPage";
+import { DashboardPage } from "./presentation/dashboard/DashboardPage";
 
 function AppContent() {
   const { menuItems } = useRoles();
@@ -23,9 +23,9 @@ function AppContent() {
 
   return (
     <AppLayout activeItem={activeItem ?? ""} onNavigate={setSelectedItem}>
+      {activeItem === "dashboard" && <DashboardPage />}
       {activeItem === "patients" && <PatientPage />}
       {activeItem === "specialists" && <SpecialistsPage />}
-      {activeItem === "locations" && <LocationsPage />}
       {activeItem === "appointments" && <AppointmentsPage />}
       {activeItem === "availability" && <MyAvailabilityPage />}
       {activeItem === "settings" && <SettingsPage />}

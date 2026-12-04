@@ -26,7 +26,7 @@ export function MyAvailabilityPage() {
   });
 
   return (
-    <Container size="lg" py="xl">
+    <Container size="xl" py="xl">
       <Stack gap="lg">
         <div>
           <Title order={1}>Mi disponibilidad</Title>
@@ -41,7 +41,9 @@ export function MyAvailabilityPage() {
               {error}
             </Alert>
           ) : specialist ? (
-            <SpecialistAvailabilityManager specialistId={String(specialist.id)} />
+            <SpecialistAvailabilityManager
+              specialistId={String(specialist.id)}
+            />
           ) : (
             <Group justify="center" py="xl">
               <Loader size="sm" />
