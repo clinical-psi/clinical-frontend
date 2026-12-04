@@ -16,12 +16,14 @@ import {
 import { addDays, toDateInput, toDateTimeInput } from "./availabilityUi";
 import { SectionNavigation } from "../../components/SectionNavigation";
 
+export type AvailabilitySection = "schedule" | "exceptions" | "calendar";
+
 export function SpecialistAvailabilityManager({
   specialistId,
-  compactNavigation = false,
+  section,
 }: {
   specialistId: string;
-  compactNavigation?: boolean;
+  section?: AvailabilitySection;
 }) {
   const [locations, setLocations] = useState<LocationHallOption[]>([]);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -75,44 +77,51 @@ export function SpecialistAvailabilityManager({
     );
   }
 
+  const content = {
+    schedule: (
+      <WeeklyScheduleEditor
+        specialistId={specialistId}
+        locations={locations}
+        onSaved={refresh}
+        onNotify={notify}
+      />
+    ),
+    exceptions: (
+      <AvailabilityExceptionsPanel
+        specialistId={specialistId}
+        locations={locations}
+        onChanged={refresh}
+        onNotify={notify}
+      />
+    ),
+    calendar: (
+      <SpecialistAvailabilityCalendar
+        specialistId={specialistId}
+        refreshKey={refreshKey}
+        onSelectRange={handleCalendarSelect}
+      />
+    ),
+  };
+
   return (
     <Stack gap="md">
-      <SectionNavigation
-        label="Secciones de disponibilidad"
-        defaultValue="schedule"
-        compact={compactNavigation}
-        sections={[
-          { value: "schedule", label: "Horario semanal" },
-          { value: "exceptions", label: "Excepciones" },
-          { value: "calendar", label: "Calendario" },
-        ]}
-      >
-
-        <Tabs.Panel value="schedule" pt="md">
-          <WeeklyScheduleEditor
-            specialistId={specialistId}
-            locations={locations}
-            onSaved={refresh}
-            onNotify={notify}
-          />
-        </Tabs.Panel>
-        <Tabs.Panel value="exceptions" pt="md">
-          <AvailabilityExceptionsPanel
-            specialistId={specialistId}
-            locations={locations}
-            onChanged={refresh}
-            onNotify={notify}
-          />
-        </Tabs.Panel>
-        <Tabs.Panel value="calendar" pt="md">
-          <SpecialistAvailabilityCalendar
-            specialistId={specialistId}
-            refreshKey={refreshKey}
-            onSelectRange={handleCalendarSelect}
-          />
-        </Tabs.Panel>
-      </SectionNavigation>
-
+      {section ? (
+        content[section]
+      ) : (
+        <SectionNavigation
+          label="Secciones de disponibilidad"
+          defaultValue="schedule"
+          sections={[
+            { value: "schedule", label: "Horario semanal" },
+            { value: "exceptions", label: "Excepciones" },
+            { value: "calendar", label: "Calendario" },
+          ]}
+        >
+          {Object.entries(content).map(([value, panel]) => (
+            <Tabs.Panel key={value} value={value} pt="md">{panel}</Tabs.Panel>
+          ))}
+        </SectionNavigation>
+      )}
       {quickDefaults && (
         <AvailabilityExceptionModal
           key={quickKey}

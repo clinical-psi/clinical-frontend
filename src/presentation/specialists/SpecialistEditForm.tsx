@@ -27,7 +27,7 @@ import { IconInfoCircle } from "@tabler/icons-react";
 import { useOnceEffect } from "../../hooks/useOnceEffect";
 import { useRoles } from "../../hooks/useRoles";
 import { isFeatureEnabled } from "../../config/features";
-import { SpecialistAvailabilityManager } from "../availability/SpecialistAvailabilityManager";
+import { SpecialistAvailabilityManager, type AvailabilitySection } from "../availability/SpecialistAvailabilityManager";
 import { SpecialistAccessPanel } from "./SpecialistAccessPanel";
 import { SpecialistCompensation } from "./SpecialistCompensation";
 import { SectionNavigation } from "../../components/SectionNavigation";
@@ -50,6 +50,11 @@ export function SpecialistEditForm({
   const [error, setError] = useState("");
   const [showValidationErrors, setShowValidationErrors] = useState(false); // Para disparar los errores en los inputs
   const [saving, setSaving] = useState(false);
+  const [selectedSection, setSelectedSection] = useState("general");
+  const availabilitySection: AvailabilitySection | undefined =
+    selectedSection === "availability.calendar" ? "calendar"
+      : selectedSection === "availability.exceptions" ? "exceptions"
+        : selectedSection === "availability.schedule" ? "schedule" : undefined;
   const toast = useToast();
   const [specialistForm, setSpecialistForm] = useState({
     firstName: "",
@@ -200,10 +205,19 @@ export function SpecialistEditForm({
         <SectionNavigation
           label="Secciones del especialista"
           defaultValue="general"
+          value={selectedSection}
+          onChange={setSelectedSection}
           sections={[
             { value: "general", label: "Datos generales" },
             ...(editingSpecialistId && canManageAvailability
-              ? [{ value: "availability", label: "Disponibilidad" }]
+              ? [{
+                value: "availability", label: "Disponibilidad",
+                children: [
+                  { value: "availability.calendar", label: "Calendario" },
+                  { value: "availability.exceptions", label: "Excepciones" },
+                  { value: "availability.schedule", label: "Horario semanal" },
+                ],
+              }]
               : []),
             { value: "configuration", label: "Configuración" },
             ...(editingSpecialistId && isAdmin
@@ -410,10 +424,10 @@ export function SpecialistEditForm({
             </form>
           </Tabs.Panel>
           {editingSpecialistId && canManageAvailability && (
-            <Tabs.Panel value="availability" pt="md">
+            <Tabs.Panel value={availabilitySection ? selectedSection : "availability"} pt="md">
               <SpecialistAvailabilityManager
                 specialistId={editingSpecialistId}
-                compactNavigation
+                section={availabilitySection}
               />
             </Tabs.Panel>
           )}

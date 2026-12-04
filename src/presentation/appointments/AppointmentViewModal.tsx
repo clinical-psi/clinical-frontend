@@ -56,7 +56,8 @@ export function AppointmentViewModal({
   const [paymentPaid, setPaymentPaid] = useState(false);
   const [paymentFee, setPaymentFee] = useState<string | number>("");
   const [paymentError, setPaymentError] = useState("");
-  const [paymentAmounts, setPaymentAmounts] = useState<AppointmentAmounts | null>(null);
+  const [paymentAmounts, setPaymentAmounts] =
+    useState<AppointmentAmounts | null>(null);
   const [amountsLoading, setAmountsLoading] = useState(false);
   const [amountsLoadError, setAmountsLoadError] = useState("");
   const [amountsRetry, setAmountsRetry] = useState(0);
@@ -95,7 +96,9 @@ export function AppointmentViewModal({
     appointment.status === "COMPLETED" || appointment.status === "NO_SHOW";
   const lastChange =
     history.key === historyKey
-      ? history.entries.find((entry) => !entry.financialChange && entry.toPaid === undefined)
+      ? history.entries.find(
+          (entry) => !entry.financialChange && entry.toPaid === undefined,
+        )
       : undefined;
   const currencySymbol: Record<string, string> = {
     USD: "$ ",
@@ -112,20 +115,38 @@ export function AppointmentViewModal({
   useEffect(() => {
     if (!paymentOpen) return;
     let active = true;
-    appointmentService.amounts(appointment.id)
+    appointmentService
+      .amounts(appointment.id)
       .then((result) => {
         if (!active) return;
         setPaymentAmounts(result);
-        setPaymentFee(result.feeAmount == null ? "" : Number(result.feeAmount).toFixed(2));
+        setPaymentFee(
+          result.feeAmount == null ? "" : Number(result.feeAmount).toFixed(2),
+        );
         setPaymentPaid(result.paidIndicator ?? false);
-        setSpaceCost(result.costs.spaceCost == null ? "" : Number(result.costs.spaceCost).toFixed(2));
-        setCommissionCost(result.costs.commissionCost == null ? "" : Number(result.costs.commissionCost).toFixed(2));
+        setSpaceCost(
+          result.costs.spaceCost == null
+            ? ""
+            : Number(result.costs.spaceCost).toFixed(2),
+        );
+        setCommissionCost(
+          result.costs.commissionCost == null
+            ? ""
+            : Number(result.costs.commissionCost).toFixed(2),
+        );
       })
       .catch((err: unknown) => {
-        if (active) setAmountsLoadError(errorMessage(err, "No se pudieron cargar los importes."));
+        if (active)
+          setAmountsLoadError(
+            errorMessage(err, "No se pudieron cargar los importes."),
+          );
       })
-      .finally(() => { if (active) setAmountsLoading(false); });
-    return () => { active = false; };
+      .finally(() => {
+        if (active) setAmountsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [paymentOpen, appointment.id, amountsRetry]);
 
   useEffect(() => {
@@ -234,23 +255,28 @@ export function AppointmentViewModal({
   const updatePayment = () => {
     if (saving) return;
     setPaymentPaid(appointment.paidIndicator ?? false);
-    setPaymentFee(appointment.feeAmount != null && Number.isFinite(Number(appointment.feeAmount))
-      ? Number(appointment.feeAmount).toFixed(2) : "");
+    setPaymentFee(
+      appointment.feeAmount != null &&
+        Number.isFinite(Number(appointment.feeAmount))
+        ? Number(appointment.feeAmount).toFixed(2)
+        : "",
+    );
     setPaymentError("");
     setPaymentAmounts(null);
     setAmountsLoading(true);
     setAmountsLoadError("");
     setPaymentOpen(true);
   };
-  const primaryAction = correction && actions.includes("UPDATE_PAYMENT")
-    ? "UPDATE_PAYMENT"
-    : actions.includes("CONFIRM")
-      ? "CONFIRM"
-      : !correction && actions.includes("COMPLETE")
-        ? "COMPLETE"
-        : actions.includes("EDIT")
-          ? "EDIT"
-          : null;
+  const primaryAction =
+    correction && actions.includes("UPDATE_PAYMENT")
+      ? "UPDATE_PAYMENT"
+      : actions.includes("CONFIRM")
+        ? "CONFIRM"
+        : !correction && actions.includes("COMPLETE")
+          ? "COMPLETE"
+          : actions.includes("EDIT")
+            ? "EDIT"
+            : null;
   const secondaryActions = actions.filter((action) => action !== primaryAction);
   const actionLabels = {
     CONFIRM: "Confirmar asistencia",
@@ -294,31 +320,6 @@ export function AppointmentViewModal({
           <Badge color={status.color} variant="light">
             {status.label}
           </Badge>
-          {lastChange && (
-            <Alert color={status.color} variant="light">
-              <Text size="sm">
-                {status.label}:{" "}
-                {new Date(lastChange.createdAt).toLocaleString()} ·{" "}
-                {lastChange.actorName}
-              </Text>
-              {lastChange.reasonCode && (
-                <Text size="sm">
-                  Motivo: {CANCELLATION_REASONS[lastChange.reasonCode]}
-                </Text>
-              )}
-              {lastChange.requestedBy && (
-                <Text size="sm">
-                  Solicitado por:{" "}
-                  {CANCELLATION_REQUESTERS[lastChange.requestedBy]}
-                </Text>
-              )}
-              {lastChange.note && (
-                <Text size="sm" style={{ whiteSpace: "pre-wrap" }}>
-                  {lastChange.note}
-                </Text>
-              )}
-            </Alert>
-          )}
           {/* Patient */}
           <div>
             <Text size="xs" fw={600} c="dimmed" tt="uppercase">
@@ -400,7 +401,9 @@ export function AppointmentViewModal({
           {/* Fee */}
           {appointment.serviceName && (
             <div>
-              <Text size="xs" fw={600} c="dimmed" tt="uppercase">Servicio</Text>
+              <Text size="xs" fw={600} c="dimmed" tt="uppercase">
+                Servicio
+              </Text>
               <Text>{appointment.serviceName}</Text>
             </div>
           )}
@@ -476,7 +479,9 @@ export function AppointmentViewModal({
                     {history.entries.map((entry) => (
                       <div key={entry.id}>
                         <Text size="sm" fw={600}>
-                          {entry.financialChange ? "Importes actualizados" : entry.toPaid !== undefined ? (
+                          {entry.financialChange ? (
+                            "Importes actualizados"
+                          ) : entry.toPaid !== undefined ? (
                             `Pago: ${entry.fromPaid ? "Pagado" : "Pendiente"} → ${entry.toPaid ? "Pagado" : "Pendiente"}`
                           ) : (
                             <>
@@ -485,19 +490,27 @@ export function AppointmentViewModal({
                             </>
                           )}
                         </Text>
-                        {entry.financialChange && entry.toPaid !== undefined && (
-                          <Text size="sm">
-                            Pago: {entry.fromPaid ? "Pagado" : "Pendiente"} → {entry.toPaid ? "Pagado" : "Pendiente"}
-                          </Text>
-                        )}
+                        {entry.financialChange &&
+                          entry.toPaid !== undefined && (
+                            <Text size="sm">
+                              Pago: {entry.fromPaid ? "Pagado" : "Pendiente"} →{" "}
+                              {entry.toPaid ? "Pagado" : "Pendiente"}
+                            </Text>
+                          )}
                         {entry.visibleCostChanges && (
-                          <Text size="sm" style={{ whiteSpace: "pre-wrap" }}>{entry.visibleCostChanges}</Text>
+                          <Text size="sm" style={{ whiteSpace: "pre-wrap" }}>
+                            {entry.visibleCostChanges}
+                          </Text>
                         )}
                         {entry.toFeeAmount !== undefined && (
                           <Text size="sm">
                             Tarifa: {entry.feeCurrencyCode}{" "}
-                            {entry.fromFeeAmount == null ? "Sin importe" : Number(entry.fromFeeAmount).toFixed(2)}
-                            {" → "}{entry.feeCurrencyCode} {Number(entry.toFeeAmount).toFixed(2)}
+                            {entry.fromFeeAmount == null
+                              ? "Sin importe"
+                              : Number(entry.fromFeeAmount).toFixed(2)}
+                            {" → "}
+                            {entry.feeCurrencyCode}{" "}
+                            {Number(entry.toFeeAmount).toFixed(2)}
                           </Text>
                         )}
                         <Text size="xs" c="dimmed">
@@ -583,106 +596,227 @@ export function AppointmentViewModal({
           </Group>
         </Stack>
       </Modal>
-      <Modal opened={paymentOpen} onClose={() => { if (!saving) setPaymentOpen(false); }}
-        title="Editar importes" closeOnClickOutside={!saving} closeOnEscape={!saving}
-        withCloseButton={!saving}>
-        {amountsLoading ? <Loader size="sm" /> : amountsLoadError ? (
+      <Modal
+        opened={paymentOpen}
+        onClose={() => {
+          if (!saving) setPaymentOpen(false);
+        }}
+        title="Editar importes"
+        closeOnClickOutside={!saving}
+        closeOnEscape={!saving}
+        withCloseButton={!saving}
+      >
+        {amountsLoading ? (
+          <Loader size="sm" />
+        ) : amountsLoadError ? (
           <Alert color="red">
             {amountsLoadError}
-            <Button variant="subtle" onClick={() => {
-              setAmountsLoadError("");
-              setAmountsLoading(true);
-              setAmountsRetry((value) => value + 1);
-            }}>Reintentar</Button>
+            <Button
+              variant="subtle"
+              onClick={() => {
+                setAmountsLoadError("");
+                setAmountsLoading(true);
+                setAmountsRetry((value) => value + 1);
+              }}
+            >
+              Reintentar
+            </Button>
           </Alert>
-        ) : paymentAmounts && <form onSubmit={(event) => {
-          event.preventDefault();
-          if (saving) return;
-          const amount = String(paymentFee);
-          if (!paymentAmounts.packageVisit && !/^\d{1,8}(?:\.\d{1,2})?$/.test(amount)) {
-            setPaymentError("Ingresa una tarifa válida con hasta dos decimales.");
-            return;
-          }
-          if (appointment.locationHall && spaceCost !== "" && !/^\d{1,14}(?:\.\d{1,2})?$/.test(String(spaceCost))) {
-            setPaymentError("Ingresa un costo de sala/sede válido con hasta dos decimales.");
-            return;
-          }
-          if (paymentAmounts.costs.compensationMode === "PER_SESSION"
-            && commissionCost !== ""
-            && !/^\d{1,8}(?:\.\d{1,2})?$/.test(String(commissionCost))) {
-            setPaymentError("Ingresa una comisión válida con hasta dos decimales.");
-            return;
-          }
-          setSaving(true);
-          setPaymentError("");
-          const originalFee = paymentAmounts.feeAmount == null ? null : Number(paymentAmounts.feeAmount);
-          const feeChanged = originalFee === null || !Number.isFinite(originalFee)
-            || Number(amount) !== Number(originalFee.toFixed(2));
-          const request: UpdateAppointmentAmounts = {
-            version: paymentAmounts.version,
-            costSignature: paymentAmounts.costSignature,
-          };
-          if (!paymentAmounts.packageVisit) {
-            if (paymentPaid !== Boolean(paymentAmounts.paidIndicator)) request.paid = paymentPaid;
-            if (feeChanged) request.feeAmount = amount;
-          }
-          if (appointment.locationHall && spaceCost !== "" && (paymentAmounts.costs.spaceCost == null
-            || Number(spaceCost) !== Number(paymentAmounts.costs.spaceCost))) request.spaceCost = String(spaceCost);
-          if (paymentAmounts.costs.compensationMode === "PER_SESSION"
-            && commissionCost !== ""
-            && (paymentAmounts.costs.commissionCost == null
-              || Number(commissionCost) !== Number(paymentAmounts.costs.commissionCost))) {
-            request.commissionCost = String(commissionCost);
-          }
-          void appointmentService.updatePayment(appointment.id, request)
-            .then((updated) => {
-              onChanged(updated);
-              setRetry((value) => value + 1);
-              setPaymentOpen(false);
-              toast.success("Importes de la cita actualizados satisfactoriamente");
-            })
-            .catch((err: unknown) => setPaymentError(errorMessage(err, "No se pudieron actualizar los importes.")))
-            .finally(() => setSaving(false));
-        }}>
-          <Stack>
-            <NumberInput label={`Tarifa total (${paymentAmounts.currencyCode ?? "sin moneda"})`}
-              value={paymentFee} onChange={setPaymentFee} required min={0} max={99999999.99}
-              decimalScale={2} fixedDecimalScale allowNegative={false} disabled={saving || paymentAmounts.packageVisit} />
-            <Switch label="Pago realizado" checked={paymentPaid} disabled={saving || paymentAmounts.packageVisit}
-              onChange={(event) => setPaymentPaid(event.currentTarget.checked)} />
-            {paymentAmounts.packageVisit && <Text size="sm" c="dimmed">La tarifa y el pago se gestionan desde el paquete del paciente.</Text>}
-            {appointment.locationHall && <NumberInput
-              label={`Costo total de sala/sede (${paymentAmounts.costs.spaceCurrency ?? "sin moneda"})`}
-              description="Costo de esta cita, no la tarifa por hora. Vacío conserva lo registrado."
-              value={spaceCost} onChange={setSpaceCost} min={0} max={99999999999999}
-              decimalScale={2} fixedDecimalScale allowNegative={false} disabled={saving} />}
-            {appointment.locationHall && paymentAmounts.costs.spaceCost == null && (
-              <Text size="sm" c="orange">No se pudo calcular el costo de espacio con la duración registrada. El resultado seguirá incompleto hasta corregirlo.</Text>
-            )}
-            {paymentAmounts.costs.compensationMode === "PER_SESSION" ? (
-              <NumberInput label={`Comisión de esta sesión (${paymentAmounts.costs.commissionCurrency ?? "sin moneda"})`}
-                description={paymentAmounts.costs.commissionCost == null
-                  ? "Sin comisión registrada; dejarla vacía mantiene el resultado incompleto." : undefined}
-                value={commissionCost} onChange={setCommissionCost} min={0} max={99999999.99}
-                decimalScale={2} fixedDecimalScale allowNegative={false} disabled={saving} />
-            ) : paymentAmounts.costs.compensationMode ? (
-              <Text size="sm" c="dimmed">
-                El sueldo {paymentAmounts.costs.compensationMode === "MONTHLY" ? "mensual" : "quincenal"}
-                {" "}se descuenta una sola vez por mes (dos quincenas si corresponde).
-                Se modifica en Editar especialista → Pago al especialista.
-              </Text>
-            ) : <Alert color="yellow">Configura el pago al especialista para completar el costo de esta cita.</Alert>}
-            {paymentAmounts.usesCurrentDefaults && (
-              <Alert color="blue">Faltan costos registrados. Al guardar se completarán los datos disponibles con la configuración actual que se muestra aquí.</Alert>
-            )}
-            <Alert color="yellow">
-              Cambiar los importes de una cita atendida modifica su resultado histórico en el dashboard.
-              No se cambiarán el estado, horario ni moneda. Los cambios quedarán en el historial.
-            </Alert>
-            {paymentError && <Alert color="red">{paymentError}</Alert>}
-            <ModalActions onCancel={() => setPaymentOpen(false)} submitLabel="Guardar cambios" loading={saving} />
-          </Stack>
-        </form>}
+        ) : (
+          paymentAmounts && (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (saving) return;
+                const amount = String(paymentFee);
+                if (
+                  !paymentAmounts.packageVisit &&
+                  !/^\d{1,8}(?:\.\d{1,2})?$/.test(amount)
+                ) {
+                  setPaymentError(
+                    "Ingresa una tarifa válida con hasta dos decimales.",
+                  );
+                  return;
+                }
+                if (
+                  appointment.locationHall &&
+                  spaceCost !== "" &&
+                  !/^\d{1,14}(?:\.\d{1,2})?$/.test(String(spaceCost))
+                ) {
+                  setPaymentError(
+                    "Ingresa un costo de sala/sede válido con hasta dos decimales.",
+                  );
+                  return;
+                }
+                if (
+                  paymentAmounts.costs.compensationMode === "PER_SESSION" &&
+                  commissionCost !== "" &&
+                  !/^\d{1,8}(?:\.\d{1,2})?$/.test(String(commissionCost))
+                ) {
+                  setPaymentError(
+                    "Ingresa una comisión válida con hasta dos decimales.",
+                  );
+                  return;
+                }
+                setSaving(true);
+                setPaymentError("");
+                const originalFee =
+                  paymentAmounts.feeAmount == null
+                    ? null
+                    : Number(paymentAmounts.feeAmount);
+                const feeChanged =
+                  originalFee === null ||
+                  !Number.isFinite(originalFee) ||
+                  Number(amount) !== Number(originalFee.toFixed(2));
+                const request: UpdateAppointmentAmounts = {
+                  version: paymentAmounts.version,
+                  costSignature: paymentAmounts.costSignature,
+                };
+                if (!paymentAmounts.packageVisit) {
+                  if (paymentPaid !== Boolean(paymentAmounts.paidIndicator))
+                    request.paid = paymentPaid;
+                  if (feeChanged) request.feeAmount = amount;
+                }
+                if (
+                  appointment.locationHall &&
+                  spaceCost !== "" &&
+                  (paymentAmounts.costs.spaceCost == null ||
+                    Number(spaceCost) !==
+                      Number(paymentAmounts.costs.spaceCost))
+                )
+                  request.spaceCost = String(spaceCost);
+                if (
+                  paymentAmounts.costs.compensationMode === "PER_SESSION" &&
+                  commissionCost !== "" &&
+                  (paymentAmounts.costs.commissionCost == null ||
+                    Number(commissionCost) !==
+                      Number(paymentAmounts.costs.commissionCost))
+                ) {
+                  request.commissionCost = String(commissionCost);
+                }
+                void appointmentService
+                  .updatePayment(appointment.id, request)
+                  .then((updated) => {
+                    onChanged(updated);
+                    setRetry((value) => value + 1);
+                    setPaymentOpen(false);
+                    toast.success(
+                      "Importes de la cita actualizados satisfactoriamente",
+                    );
+                  })
+                  .catch((err: unknown) =>
+                    setPaymentError(
+                      errorMessage(
+                        err,
+                        "No se pudieron actualizar los importes.",
+                      ),
+                    ),
+                  )
+                  .finally(() => setSaving(false));
+              }}
+            >
+              <Stack>
+                <NumberInput
+                  label={`Tarifa total (${paymentAmounts.currencyCode ?? "sin moneda"})`}
+                  value={paymentFee}
+                  onChange={setPaymentFee}
+                  required
+                  min={0}
+                  max={99999999.99}
+                  decimalScale={2}
+                  fixedDecimalScale
+                  allowNegative={false}
+                  disabled={saving || paymentAmounts.packageVisit}
+                />
+                <Switch
+                  label="Pago realizado"
+                  checked={paymentPaid}
+                  disabled={saving || paymentAmounts.packageVisit}
+                  onChange={(event) =>
+                    setPaymentPaid(event.currentTarget.checked)
+                  }
+                />
+                {paymentAmounts.packageVisit && (
+                  <Text size="sm" c="dimmed">
+                    La tarifa y el pago se gestionan desde el paquete del
+                    paciente.
+                  </Text>
+                )}
+                {appointment.locationHall && (
+                  <NumberInput
+                    label={`Costo total de sala/sede (${paymentAmounts.costs.spaceCurrency ?? "sin moneda"})`}
+                    description="Costo de esta cita, no la tarifa por hora. Vacío conserva lo registrado."
+                    value={spaceCost}
+                    onChange={setSpaceCost}
+                    min={0}
+                    max={99999999999999}
+                    decimalScale={2}
+                    fixedDecimalScale
+                    allowNegative={false}
+                    disabled={saving}
+                  />
+                )}
+                {appointment.locationHall &&
+                  paymentAmounts.costs.spaceCost == null && (
+                    <Text size="sm" c="orange">
+                      No se pudo calcular el costo de espacio con la duración
+                      registrada. El resultado seguirá incompleto hasta
+                      corregirlo.
+                    </Text>
+                  )}
+                {paymentAmounts.costs.compensationMode === "PER_SESSION" ? (
+                  <NumberInput
+                    label={`Comisión de esta sesión (${paymentAmounts.costs.commissionCurrency ?? "sin moneda"})`}
+                    description={
+                      paymentAmounts.costs.commissionCost == null
+                        ? "Sin comisión registrada; dejarla vacía mantiene el resultado incompleto."
+                        : undefined
+                    }
+                    value={commissionCost}
+                    onChange={setCommissionCost}
+                    min={0}
+                    max={99999999.99}
+                    decimalScale={2}
+                    fixedDecimalScale
+                    allowNegative={false}
+                    disabled={saving}
+                  />
+                ) : paymentAmounts.costs.compensationMode ? (
+                  <Text size="sm" c="dimmed">
+                    El sueldo{" "}
+                    {paymentAmounts.costs.compensationMode === "MONTHLY"
+                      ? "mensual"
+                      : "quincenal"}{" "}
+                    se descuenta una sola vez por mes (dos quincenas si
+                    corresponde). Se modifica en Editar especialista → Pago al
+                    especialista.
+                  </Text>
+                ) : (
+                  <Alert color="yellow">
+                    Configura el pago al especialista para completar el costo de
+                    esta cita.
+                  </Alert>
+                )}
+                {paymentAmounts.usesCurrentDefaults && (
+                  <Alert color="blue">
+                    Faltan costos registrados. Al guardar se completarán los
+                    datos disponibles con la configuración actual que se muestra
+                    aquí.
+                  </Alert>
+                )}
+                <Alert color="yellow">
+                  Los cambios quedarán en el historial.
+                </Alert>
+                {paymentError && <Alert color="red">{paymentError}</Alert>}
+                <ModalActions
+                  onCancel={() => setPaymentOpen(false)}
+                  submitLabel="Guardar cambios"
+                  loading={saving}
+                />
+              </Stack>
+            </form>
+          )
+        )}
       </Modal>
       <Modal
         opened={formAction !== null}

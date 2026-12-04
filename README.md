@@ -53,9 +53,14 @@ por navegación lateral de 220 px desde `sm` y un selector en móvil, mediante
 opciones clínicas deshabilitadas hasta guardar al paciente y el desmontaje de
 paneles inactivos que ya utilizaban las pestañas.
 
-Disponibilidad dentro de la ficha del especialista usa un selector compacto
-también en escritorio para evitar un tercer menú lateral. Horario semanal,
-excepciones y calendario mantienen sus formularios y acciones existentes.
+`SectionNavigation` admite un nivel de subítems. Disponibilidad dentro de la ficha
+del especialista expande Calendario, Excepciones y Horario semanal en la misma
+columna lateral, sin un segundo selector dentro del contenido. El padre solo
+expande o contrae el grupo; el subítem seleccionado y su grupo se resaltan.
+En móvil, un único selector agrupa esas opciones bajo Disponibilidad y abre el
+grupo lateral correspondiente al seleccionar una opción. Mi disponibilidad
+mantiene su navegación independiente. Los formularios, permisos y acciones
+existentes se conservan.
 Las listas principales de pacientes y especialistas no cambian su distribución.
 
 ## Planes y citas
