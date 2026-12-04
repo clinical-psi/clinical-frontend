@@ -189,6 +189,29 @@ El detalle de una cita virtual consulta el enlace de Google Meet y permite
 reintentar si la sincronización o la creación de la sala aún está pendiente.
 Las notas adicionales de la cita se incluyen en el evento de Google Calendar.
 
+### Calendario exclusivo de Mindo
+
+Al conectar Google Calendar, Mindo crea automáticamente un calendario con el
+nombre de la clínica y del especialista. La sección muestra la cuenta, el
+calendario y la última sincronización; permite sincronizar o desconectar,
+sin selector de destinos ni lectura de otros calendarios.
+
+Solo se solicita `calendar.app.created`, además de identificación básica.
+Las conexiones que concedieron permisos amplios muestran un aviso para
+desconectar y conectar nuevamente. Hasta entonces no se sincronizan citas.
+Desconectar revoca los permisos y conserva los eventos en Google; conectar
+después crea otro calendario y nuevos enlaces Meet para las citas próximas.
+Reconectar una conexión original con permisos limitados conserva sus vínculos.
+
+El usuario puede mover eventos externos desde Google Calendar si Google lo
+permite. No se importan como citas ni bloquean disponibilidad en Mindo.
+No se deben trasladar manualmente las citas ya sincronizadas por Mindo.
+La conservación de Meet al mover eventos depende de Google.
+
+Requiere desplegar API/frontend con V54. Retira del consentimiento de Google
+Cloud los scopes `calendar.calendarlist.readonly` y `calendar.events`;
+se conserva únicamente `calendar.app.created` para Calendar.
+
 ## React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.

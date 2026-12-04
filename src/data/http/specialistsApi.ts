@@ -22,6 +22,12 @@ export type GoogleCalendarConnection = {
   connectedAt: string | null;
   lastSyncedAt: string | null;
   lastSyncError: string | null;
+  calendarId: string | null;
+  destinationSelected: boolean;
+  requiresPermissionReset: boolean;
+  recreationPending: boolean;
+  totalAppointments: number;
+  pendingAppointments: number;
 };
 export type SpecialistAccessAction = "invite" | "resend" | "cancel" | "revoke" | "restore";
 export type CompensationMode = "PER_SESSION" | "MONTHLY" | "FORTNIGHTLY";

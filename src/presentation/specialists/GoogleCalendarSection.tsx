@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Group, Loader, Stack, Text, Title } from "@mantine/core";
+import { Alert, Badge, Button, Group, Loader, Progress, Stack, Text, Title } from "@mantine/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useConfirm, useToast } from "../../components/feedback/feedbackContext";
 import type { GoogleCalendarConnection } from "../../data/http/specialistsApi";
@@ -25,10 +25,19 @@ export function GoogleCalendarSection({ specialistId }: { specialistId: string }
   const load = useCallback(async () => {
     try {
       setConnection(await specialistService.getGoogleCalendar(specialistId));
+      setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo cargar Google Calendar.");
     }
   }, [specialistId]);
+
+  const connected = connection?.available && connection.status === "CONNECTED";
+
+  useEffect(() => {
+    if (!connection?.recreationPending || connection.lastSyncError || !connected) return;
+    const timer = window.setInterval(() => void load(), SYNC_REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [connection?.recreationPending, connection?.lastSyncError, connected, load]);
 
   useEffect(() => {
     let cancelled = false;
@@ -86,7 +95,7 @@ export function GoogleCalendarSection({ specialistId }: { specialistId: string }
   async function disconnect() {
     await confirm({
       title: "¿Desconectar Google Calendar?",
-      message: "Las nuevas citas dejarán de enviarse a Google Calendar. Los eventos ya creados permanecerán en el calendario de Google.",
+      message: "Se revocará el acceso y se detendrá la sincronización. Los eventos permanecerán en Google. Si vuelves a conectar, se creará otro calendario con nuevos enlaces Meet para las citas próximas.",
       confirmLabel: "Desconectar",
       destructive: true,
       onConfirm: async () => {
@@ -122,8 +131,7 @@ export function GoogleCalendarSection({ specialistId }: { specialistId: string }
         )}
       </Group>
       <Text size="sm" c="dimmed">
-        Envía las citas a un calendario exclusivo de la clínica, sin modificar sus otros
-        calendarios. Gestiona los cambios de las citas desde esta aplicación.
+        Mindo crea un calendario exclusivo para tus citas, sin acceder a tus otros calendarios.
       </Text>
 
       {connection && !connection.available && (
@@ -139,23 +147,39 @@ export function GoogleCalendarSection({ specialistId }: { specialistId: string }
           <Text size="sm">
             Cuenta conectada: <b>{connection.googleEmail ?? "—"}</b>
           </Text>
-          {connection.calendarName && (
-            <Text size="sm">
-              Calendario: <b>{connection.calendarName}</b>
-            </Text>
+          {connection.requiresPermissionReset && (
+            <Alert color="blue">
+              Desconecta y vuelve a conectar para limitar los permisos al calendario de Mindo.
+              Los eventos anteriores permanecerán en Google.
+            </Alert>
+          )}
+          {!connection.requiresPermissionReset && connection.calendarName && (
+            <Text size="sm">Calendario: <b>{connection.calendarName}</b></Text>
+          )}
+          {connected && connection.recreationPending && (
+            <Stack gap={4}>
+              <Text size="sm">
+                Citas sincronizadas: {connection.totalAppointments - connection.pendingAppointments} de {connection.totalAppointments}.
+              </Text>
+              <Progress value={connection.totalAppointments
+                ? 100 * (connection.totalAppointments - connection.pendingAppointments) / connection.totalAppointments : 0}
+                aria-label="Progreso de sincronización" />
+            </Stack>
           )}
           <Text size="sm" c="dimmed">
             Última sincronización: {formatDateTime(connection.lastSyncedAt)}
           </Text>
           {connection.lastSyncError && <Alert color="red">{connection.lastSyncError}</Alert>}
           <Group gap="sm">
-            {status === "NEEDS_RECONNECT" ? (
-              connectButton("Reconectar Google Calendar")
-            ) : (
-              <Button variant="light" onClick={() => void sync()} loading={syncing}>
-                Sincronizar ahora
-              </Button>
-            )}
+            {!connection.requiresPermissionReset && (status === "NEEDS_RECONNECT"
+              ? connectButton("Reconectar Google Calendar")
+              : !connection.destinationSelected
+                ? connectButton("Completar conexión")
+                : (
+                  <Button variant="light" onClick={() => void sync()} loading={syncing}>
+                    Sincronizar ahora
+                  </Button>
+                ))}
             <Button variant="subtle" color="red" onClick={() => void disconnect()}>
               Desconectar
             </Button>
