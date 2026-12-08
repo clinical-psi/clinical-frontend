@@ -94,12 +94,6 @@ export function AppointmentViewModal({
   const status = APPOINTMENT_STATUSES[appointment.status];
   const correction =
     appointment.status === "COMPLETED" || appointment.status === "NO_SHOW";
-  const lastChange =
-    history.key === historyKey
-      ? history.entries.find(
-          (entry) => !entry.financialChange && entry.toPaid === undefined,
-        )
-      : undefined;
   const currencySymbol: Record<string, string> = {
     USD: "$ ",
     PEN: "S/ ",
