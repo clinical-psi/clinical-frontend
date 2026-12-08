@@ -272,7 +272,7 @@ export function UsersPanel() {
     setError("");
     void confirm({
       title: "Dar de baja",
-      message: `¿Dar de baja a ${user.firstName} ${user.lastName}?`,
+      message: `Se eliminará la cuenta de ${user.firstName} ${user.lastName} en esta clínica. El historial se conservará.`,
       confirmLabel: "Dar de baja",
       destructive: true,
       onConfirm: async () => {
@@ -375,8 +375,10 @@ export function UsersPanel() {
                         size="sm"
                         variant="default"
                         color="red"
-                        title="Dar de baja"
+                        title={user.roles?.some((role) => role.roleName === "SPECIALIST")
+                          ? "Revoca el acceso desde Especialistas" : "Dar de baja"}
                         aria-label="Dar de baja"
+                        disabled={user.roles?.some((role) => role.roleName === "SPECIALIST")}
                         onClick={() => handleDeactivate(user)}
                       >
                         <IconUserOff size={16} />

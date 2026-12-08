@@ -1,4 +1,4 @@
-import type { LoginCredentials, LoginResponse, AuthResponse, RegistrationRequest } from "../../types/auth";
+import type { LoginCredentials, LoginResponse, AuthResponse, RegistrationRequest, TenantChoice } from "../../types/auth";
 import { post } from "./httpClient";
 
 export const registerUser = (request: RegistrationRequest) =>
@@ -28,25 +28,31 @@ export async function changePassword(
   });
 }
 
-export async function forgotPassword(email: string): Promise<void> {
-  await post<void>("/auth/forgot-password", { email });
+export const getAccountTenants = (email: string) =>
+  post<TenantChoice[]>("/auth/tenants", { email }, { authenticated: false });
+
+export async function forgotPassword(email: string, tenantId?: number): Promise<void> {
+  await post<void>("/auth/forgot-password", { email, tenantId }, { authenticated: false });
 }
 
 export async function verifyOtp(
   email: string,
   otp: string,
+  tenantId?: number,
 ): Promise<{ resetToken: string }> {
-  return post<{ resetToken: string }>("/auth/verify-otp", { email, otp });
+  return post<{ resetToken: string }>("/auth/verify-otp", { email, otp, tenantId }, { authenticated: false });
 }
 
 export async function resetPassword(
   email: string,
   resetToken: string,
   newPassword: string,
+  tenantId?: number,
 ): Promise<void> {
   await post<void>("/auth/reset-password", {
     email,
     resetToken,
     password: newPassword,
-  });
+    tenantId,
+  }, { authenticated: false });
 }

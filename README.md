@@ -191,6 +191,14 @@ Las notas adicionales de la cita se incluyen en el evento de Google Calendar.
 
 ### Calendario exclusivo de Mindo
 
+Las citas del calendario de Mi disponibilidad comparten los colores, tipografía
+y estilos de Citas. Muestran hora de inicio y fin, paciente, modalidad V/P y
+marcador del estado, sin su etiqueta textual; siguen siendo de solo lectura.
+
+La sección está en **Mi disponibilidad > Google Calendar**, no en la ficha
+administrativa del especialista. Solo el especialista vinculado puede gestionar
+su conexión, incluido un administrador que tenga su propio perfil de especialista.
+
 Al conectar Google Calendar, Mindo crea automáticamente un calendario con el
 nombre de la clínica y del especialista. La sección muestra la cuenta, el
 calendario y la última sincronización; permite sincronizar o desconectar,
@@ -344,22 +352,25 @@ configuración hasta que se registre; esta opción no calcula ni ejecuta pagos.
   desde Especialistas. La accion reutiliza su cuenta, conserva sus permisos y
   actualiza la sesion. No crea otro perfil si ya existe uno vinculado.
 - Al crear un especialista, **Acceso al sistema** ofrece **Sin acceso por ahora**
-  o **Invitar a acceder**. No se asignan contrasenas desde el mantenimiento.
-- Al editar, los administradores ven el estado y las acciones correspondientes:
-  invitar, reenviar/cancelar invitacion, ver cuenta vinculada, revocar o
-  restablecer acceso. Las invitaciones vencen a las 48 horas; reenviarlas invalida
-  el enlace anterior. Los errores se muestran sin anunciar exito.
-- El destinatario acepta desde el enlace del correo: define una contrasena si es
-  nuevo o confirma su contrasena actual si ya tiene cuenta. Despues inicia sesion;
-  si pertenece a varias clinicas, selecciona a cual ingresar.
-- Revocar acceso requiere confirmacion y solo retira el rol de especialista en
-  la clinica actual. No desactiva la cuenta, cambia otros roles (incluido
-  Administrador de Clinica), altera otras clinicas ni elimina citas o historia.
-  El estado profesional y el acceso al sistema son independientes.
-- No se incluye vinculacion manual de usuarios. Un perfil existente sin cuenta
-  puede invitar a su titular, quien debe aceptar con su propia cuenta.
-- Requiere la API con V35 y `APP_FRONTEND_URL` apuntando a este frontend para
-  generar los enlaces de invitacion. Se reutiliza el proveedor de correo existente.
+  o **Brindar acceso al sistema**. Al editar se muestran únicamente
+  **Brindar acceso al sistema** o **Revocar acceso**, según corresponda.
+- Se utiliza el correo guardado del especialista, sin solicitar otro correo ni
+  enviar invitaciones. Las cuentas nuevas reciben contraseña temporal y deben
+  cambiarla al entrar. Si ese correo ya tiene cuenta en la misma clínica,
+  conserva su contraseña y sus otros roles.
+- Revocar requiere confirmación. Se elimina la cuenta si no tiene otros roles;
+  de lo contrario solo se retira SPECIALIST y se desvincula el perfil. Se
+  conservan citas, historia y autores de auditorías. Los vínculos históricos
+  a correos diferentes no se corrigen ni fusionan automáticamente: deben
+  revocarse explícitamente antes de brindar acceso al correo del especialista.
+- Usuarios no permite dar de baja a quienes tienen rol SPECIALIST; se usa
+  Revocar acceso desde su perfil. Dar de baja a personal administrativo elimina
+  la cuenta y sus roles en vez de marcarla inactiva. No se permite autoeliminarse.
+- Un correo puede tener cuentas diferentes en distintas clínicas, pero no
+  duplicadas dentro de la misma. Login y recuperación de contraseña permiten
+  seleccionar la clínica antes de validar sus credenciales. Cuentas multiclínica
+  anteriores se conservan; quitar una membresía no elimina las de otras clínicas.
+- Requiere desplegar API/frontend con V55 y V56. Se reutiliza el proveedor de correo.
 
 ## Calendario de citas
 

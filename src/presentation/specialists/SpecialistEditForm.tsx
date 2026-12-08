@@ -172,7 +172,7 @@ export function SpecialistEditForm({
         editingSpecialistId
           ? "Especialista actualizado satisfactoriamente"
           : inviteAccess
-            ? "Especialista registrado e invitación enviada satisfactoriamente"
+            ? "Especialista registrado con acceso al sistema"
             : "Especialista registrado satisfactoriamente",
       );
       onSaveSuccess();
@@ -377,6 +377,7 @@ export function SpecialistEditForm({
                 {canManageAccess &&
                   (editingSpecialistId ? (
                     <SpecialistAccessPanel
+                      key={editingSpecialistId}
                       specialistId={editingSpecialistId}
                       disabled={saving}
                     />
@@ -397,8 +398,8 @@ export function SpecialistEditForm({
                           />
                           <Radio
                             value="invite"
-                            label="Invitar a acceder"
-                            description="Recibirá un enlace en su correo de contacto. Si ya tiene cuenta, la reutilizará al aceptar."
+                            label="Brindar acceso al sistema"
+                            description="Recibirá una contraseña temporal en su correo. Si ya tiene cuenta en esta clínica, conservará su contraseña."
                           />
                         </Stack>
                       </Radio.Group>
@@ -416,7 +417,7 @@ export function SpecialistEditForm({
                   </Button>
                   <Button type="submit" loading={saving}>
                     {!editingSpecialistId && inviteAccess
-                      ? "Guardar e invitar"
+                      ? "Guardar y brindar acceso"
                       : "Guardar especialista"}
                   </Button>
                 </Group>

@@ -32,7 +32,7 @@ export function MyAvailabilityPage() {
           <Title order={1}>Mi disponibilidad</Title>
           <Text c="dimmed" size="sm">
             Configura tu horario de atención y bloquea los periodos en los que
-            no puedes recibir pacientes.
+            no puedes recibir pacientes. Conecta también tu Google Calendar.
           </Text>
         </div>
         <Paper shadow="sm" p="lg" radius="md">
@@ -43,6 +43,7 @@ export function MyAvailabilityPage() {
           ) : specialist ? (
             <SpecialistAvailabilityManager
               specialistId={String(specialist.id)}
+              showGoogleCalendar
             />
           ) : (
             <Group justify="center" py="xl">

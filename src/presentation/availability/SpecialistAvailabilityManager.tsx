@@ -15,15 +15,18 @@ import {
 } from "./AvailabilityExceptionModal";
 import { addDays, toDateInput, toDateTimeInput } from "./availabilityUi";
 import { SectionNavigation } from "../../components/SectionNavigation";
+import { GoogleCalendarSection } from "../specialists/GoogleCalendarSection";
 
 export type AvailabilitySection = "schedule" | "exceptions" | "calendar";
 
 export function SpecialistAvailabilityManager({
   specialistId,
   section,
+  showGoogleCalendar = false,
 }: {
   specialistId: string;
   section?: AvailabilitySection;
+  showGoogleCalendar?: boolean;
 }) {
   const [locations, setLocations] = useState<LocationHallOption[]>([]);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -115,11 +118,17 @@ export function SpecialistAvailabilityManager({
             { value: "schedule", label: "Horario semanal" },
             { value: "exceptions", label: "Excepciones" },
             { value: "calendar", label: "Calendario" },
+            ...(showGoogleCalendar ? [{ value: "google-calendar", label: "Google Calendar" }] : []),
           ]}
         >
           {Object.entries(content).map(([value, panel]) => (
             <Tabs.Panel key={value} value={value} pt="md">{panel}</Tabs.Panel>
           ))}
+          {showGoogleCalendar && (
+            <Tabs.Panel value="google-calendar" pt="md">
+              <GoogleCalendarSection specialistId={specialistId} />
+            </Tabs.Panel>
+          )}
         </SectionNavigation>
       )}
       {quickDefaults && (

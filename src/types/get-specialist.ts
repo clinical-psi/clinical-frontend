@@ -18,6 +18,10 @@ export type Specialist = {
 
 export type SpecialistAppointment = {
   status: import("../data/http/appointmentsApi").AppointmentStatus;
+  appointmentMode: import("../data/http/appointmentsApi").AppointmentMode;
+  specialist?: {
+    agendaColor?: string;
+  };
   id: string;
   appointmentStartDate: string;
   appointmentEndDate: string;

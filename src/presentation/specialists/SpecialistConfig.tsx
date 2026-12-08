@@ -19,7 +19,6 @@ import {
 } from "../../components/feedback/feedbackContext";
 import { useEffect, useState, type FormEvent } from "react";
 import { specialistService } from "../../services/specialistService";
-import { GoogleCalendarSection } from "./GoogleCalendarSection";
 import { useRoles } from "../../hooks/useRoles";
 import { IconCheck, IconInfoCircle } from "@tabler/icons-react";
 
@@ -311,10 +310,6 @@ export function SpecialistConfig({
             </Stack>
           </fieldset>
         </form>
-      </Paper>
-
-      <Paper withBorder p="lg" radius="md">
-        <GoogleCalendarSection specialistId={editingSpecialistId} />
       </Paper>
 
       <Divider />

@@ -29,7 +29,7 @@ export type GoogleCalendarConnection = {
   totalAppointments: number;
   pendingAppointments: number;
 };
-export type SpecialistAccessAction = "invite" | "resend" | "cancel" | "revoke" | "restore";
+export type SpecialistAccessAction = "grant" | "revoke";
 export type CompensationMode = "PER_SESSION" | "MONTHLY" | "FORTNIGHTLY";
 export type SpecialistCompensation = {
   mode: CompensationMode | null;
@@ -63,8 +63,8 @@ export const specialistsApi = {
   getSelfProfile: () => get<SelfSpecialist>("/specialists/me/profile"),
   activateSelf: () => post<{ id: number }>("/specialists/me/activate", {}),
   getAccess: (id: string) => get<SpecialistAccess>(`/specialists/${id}/access`),
-  changeAccess: (id: string, action: SpecialistAccessAction, email?: string) =>
-    post<SpecialistAccess>(`/specialists/${id}/access/${action}`, email ? { email } : {}),
+  changeAccess: (id: string, action: SpecialistAccessAction) =>
+    post<SpecialistAccess>(`/specialists/${id}/access/${action}`, {}),
   getGoogleCalendar: (id: string) =>
     get<GoogleCalendarConnection>(`/specialists/${id}/google-calendar`),
   startGoogleCalendarAuthorization: (id: string) =>
