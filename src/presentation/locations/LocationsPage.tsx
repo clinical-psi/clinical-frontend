@@ -1,10 +1,25 @@
 import { useEffect, useState } from "react";
 import {
-  ActionIcon, Alert, Badge, Button, Container, Group, Loader, Pagination,
-  Select, Stack, Table, Text, TextInput, Title,
+  ActionIcon,
+  Alert,
+  Badge,
+  Box,
+  Button,
+  Group,
+  Loader,
+  Pagination,
+  Select,
+  Stack,
+  Table,
+  Text,
+  TextInput,
+  Title,
 } from "@mantine/core";
 import { IconEdit, IconTrash } from "@tabler/icons-react";
-import { useConfirm, useToast } from "../../components/feedback/feedbackContext";
+import {
+  useConfirm,
+  useToast,
+} from "../../components/feedback/feedbackContext";
 import { useRoles } from "../../hooks/useRoles";
 import type { Location } from "../../data/http/locationsApi";
 import { locationService } from "../../services/locationService";
@@ -32,7 +47,13 @@ export function LocationsPage() {
   useEffect(() => {
     if (!canManage || showForm) return;
     let cancelled = false;
-    locationService.browse({ q: query, page: page - 1, size: PAGE_SIZE, ...(status ? { status } : {}) })
+    locationService
+      .browse({
+        q: query,
+        page: page - 1,
+        size: PAGE_SIZE,
+        ...(status ? { status } : {}),
+      })
       .then((result) => {
         if (cancelled) return;
         const lastPage = Math.max(1, result.totalPages);
@@ -53,7 +74,9 @@ export function LocationsPage() {
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [canManage, showForm, page, query, status, refreshKey]);
 
   function closeForm() {
@@ -80,7 +103,7 @@ export function LocationsPage() {
   if (!canManage) return null;
 
   return (
-    <Container size="lg" py="xl">
+    <Box>
       {showForm ? (
         <LocationEditForm
           key={editingId ?? "new"}
@@ -95,22 +118,35 @@ export function LocationsPage() {
         <>
           <Group justify="space-between" mb="lg">
             <div>
-              <Title order={1}>Sedes</Title>
-              <Text c="dimmed" size="sm">Total: {total} sedes</Text>
+              <Title order={3}>Sedes y salas</Title>
+              <Text c="dimmed" size="sm">
+                Total: {total} sedes
+              </Text>
             </div>
-            <Button onClick={() => { setEditingId(null); setShowForm(true); }}>
+            <Button
+              onClick={() => {
+                setEditingId(null);
+                setShowForm(true);
+              }}
+            >
               Nueva Sede
             </Button>
           </Group>
-          {error && <Alert title="Error" color="red" mb="md">{error}</Alert>}
+          {error && (
+            <Alert title="Error" color="red" mb="md">
+              {error}
+            </Alert>
+          )}
           <Stack gap="md">
-            <form onSubmit={(event) => {
-              event.preventDefault();
-              setLoading(true);
-              setPage(1);
-              setQuery(search.trim());
-              setRefreshKey((key) => key + 1);
-            }}>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                setLoading(true);
+                setPage(1);
+                setQuery(search.trim());
+                setRefreshKey((key) => key + 1);
+              }}
+            >
               <Group align="flex-end">
                 <TextInput
                   type="search"
@@ -125,20 +161,31 @@ export function LocationsPage() {
                 <Select
                   aria-label="Estado de la sede"
                   placeholder="Todos los estados"
-                  data={[{ value: "ACTIVE", label: "Activa" }, { value: "INACTIVE", label: "Inactiva" }]}
+                  data={[
+                    { value: "ACTIVE", label: "Activa" },
+                    { value: "INACTIVE", label: "Inactiva" },
+                  ]}
                   value={status ?? null}
                   clearable
                   onChange={(value) => {
                     setLoading(true);
                     setPage(1);
-                    setStatus(value === "ACTIVE" || value === "INACTIVE" ? value : undefined);
+                    setStatus(
+                      value === "ACTIVE" || value === "INACTIVE"
+                        ? value
+                        : undefined,
+                    );
                   }}
                 />
-                <Button type="submit" variant="default">Buscar</Button>
+                <Button type="submit" variant="default">
+                  Buscar
+                </Button>
               </Group>
             </form>
             {loading ? (
-              <Group justify="center" mt="xl"><Loader /></Group>
+              <Group justify="center" mt="xl">
+                <Loader />
+              </Group>
             ) : locations.length === 0 ? (
               <Alert title="Sin resultados">
                 {query || status
@@ -161,25 +208,56 @@ export function LocationsPage() {
                     <Table.Tbody>
                       {locations.map((location) => (
                         <Table.Tr key={location.id}>
-                          <Table.Td><strong>{location.name}</strong></Table.Td>
-                          <Table.Td>{location.halls.map((hall) => hall.hallName).join(", ") || "—"}</Table.Td>
+                          <Table.Td>
+                            <strong>{location.name}</strong>
+                          </Table.Td>
+                          <Table.Td>
+                            {location.halls
+                              .map(
+                                (hall) =>
+                                  `${hall.hallName} (${hall.appointmentMode === "ONLINE" ? "Virtual" : "Presencial"})`,
+                              )
+                              .join(", ") || "—"}
+                          </Table.Td>
                           <Table.Td>{location.address || "—"}</Table.Td>
                           <Table.Td>
-                            <Badge variant="light" size="sm" color={location.status === "ACTIVE" ? "green" : "gray"}>
-                              {location.status === "ACTIVE" ? "Activa" : "Inactiva"}
+                            <Badge
+                              variant="light"
+                              size="sm"
+                              color={
+                                location.status === "ACTIVE" ? "green" : "gray"
+                              }
+                            >
+                              {location.status === "ACTIVE"
+                                ? "Activa"
+                                : "Inactiva"}
                             </Badge>
                           </Table.Td>
                           <Table.Td>
                             <Group gap="xs">
                               <ActionIcon
-                                size="sm" variant="default" title="Editar sede" aria-label="Editar sede"
-                                onClick={() => { setEditingId(location.id); setShowForm(true); }}
-                              ><IconEdit size={16} /></ActionIcon>
+                                size="sm"
+                                variant="default"
+                                title="Editar sede"
+                                aria-label="Editar sede"
+                                onClick={() => {
+                                  setEditingId(location.id);
+                                  setShowForm(true);
+                                }}
+                              >
+                                <IconEdit size={16} />
+                              </ActionIcon>
                               {location.status === "ACTIVE" && (
                                 <ActionIcon
-                                  size="sm" color="red" variant="default" title="Dar de baja" aria-label="Dar de baja"
+                                  size="sm"
+                                  color="red"
+                                  variant="default"
+                                  title="Dar de baja"
+                                  aria-label="Dar de baja"
                                   onClick={() => deactivate(location)}
-                                ><IconTrash size={16} /></ActionIcon>
+                                >
+                                  <IconTrash size={16} />
+                                </ActionIcon>
                               )}
                             </Group>
                           </Table.Td>
@@ -190,7 +268,14 @@ export function LocationsPage() {
                 </Table.ScrollContainer>
                 {Math.ceil(total / PAGE_SIZE) > 1 && (
                   <Group justify="center" mt="md">
-                    <Pagination value={page} total={Math.ceil(total / PAGE_SIZE)} onChange={(value) => { setLoading(true); setPage(value); }} />
+                    <Pagination
+                      value={page}
+                      total={Math.ceil(total / PAGE_SIZE)}
+                      onChange={(value) => {
+                        setLoading(true);
+                        setPage(value);
+                      }}
+                    />
                   </Group>
                 )}
               </>
@@ -198,6 +283,6 @@ export function LocationsPage() {
           </Stack>
         </>
       )}
-    </Container>
+    </Box>
   );
 }

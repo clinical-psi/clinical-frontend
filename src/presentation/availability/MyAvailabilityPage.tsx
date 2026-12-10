@@ -26,13 +26,13 @@ export function MyAvailabilityPage() {
   });
 
   return (
-    <Container size="lg" py="xl">
+    <Container size="xl" py="xl">
       <Stack gap="lg">
         <div>
           <Title order={1}>Mi disponibilidad</Title>
           <Text c="dimmed" size="sm">
             Configura tu horario de atención y bloquea los periodos en los que
-            no puedes recibir pacientes.
+            no puedes recibir pacientes. Conecta también tu Google Calendar.
           </Text>
         </div>
         <Paper shadow="sm" p="lg" radius="md">
@@ -41,7 +41,10 @@ export function MyAvailabilityPage() {
               {error}
             </Alert>
           ) : specialist ? (
-            <SpecialistAvailabilityManager specialistId={String(specialist.id)} />
+            <SpecialistAvailabilityManager
+              specialistId={String(specialist.id)}
+              showGoogleCalendar
+            />
           ) : (
             <Group justify="center" py="xl">
               <Loader size="sm" />

@@ -1,4 +1,4 @@
-import type { CreateUser } from "../../types/create-user";
+import type { CreateUser, CreateUserResponse } from "../../types/create-user";
 import type { GetUser, UserPage } from "../../types/get-user";
 import { get, post, patch, putForm } from "./httpClient";
 
@@ -12,7 +12,7 @@ export const usersApi = {
   },
 
   create: async (user: CreateUser) => {
-    return post<GetUser>("/users", user);
+    return post<CreateUserResponse>("/users", user);
   },
 
   update: async (id: string, user: CreateUser) => {

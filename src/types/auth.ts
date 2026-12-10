@@ -5,7 +5,7 @@ export interface LoginCredentials {
 }
 
 export type TenantChoice = { tenantId: number; tenantName: string };
-export type LoginResponse = AuthResponse | { preToken: string; tenants: TenantChoice[] };
+export type LoginResponse = AuthResponse | { tenants: TenantChoice[] };
 
 export type RegistrationRequest = LoginCredentials & {
   firstName: string;

@@ -15,12 +15,15 @@ import {
   LoadingOverlay,
   Stack,
   Text,
+  getContrastColor,
+  useMantineTheme,
 } from "@mantine/core";
 import { availabilityService } from "../../services/availabilityService";
 import { specialistService } from "../../services/specialistService";
 import { calculateDateRange, toISOStringWithTimezone } from "../../util/utils";
 import { AvailabilityLegend } from "./AvailabilityLegend";
 import { APPOINTMENT_STATUSES } from "../appointments/appointmentStatus";
+import type { SpecialistAppointment } from "../../types/get-specialist";
 
 export function SpecialistAvailabilityCalendar({
   specialistId,
@@ -31,6 +34,7 @@ export function SpecialistAvailabilityCalendar({
   refreshKey: number;
   onSelectRange?: (start: Date, end: Date, allDay: boolean) => void;
 }) {
+  const theme = useMantineTheme();
   const [range, setRange] = useState<{ start: string; end: string } | null>(
     null,
   );
@@ -57,14 +61,26 @@ export function SpecialistAvailabilityCalendar({
         if (cancelled) return;
         setEvents([
           ...availability,
-          ...appointments.map((appointment) => ({
-            id: `appointment-${appointment.id}`,
-            title:
-              `${APPOINTMENT_STATUSES[appointment.status].marker} ${appointment.patient?.firstName ?? ""} ${appointment.patient?.lastName ?? ""} · ${APPOINTMENT_STATUSES[appointment.status].label}`.trim(),
-            start: appointment.appointmentStartDate,
-            end: appointment.appointmentEndDate,
-            classNames: ["fc-appointment-readonly"],
-          })),
+          ...appointments.map((appointment) => {
+            const color = appointment.specialist?.agendaColor ?? "#4C6EF5";
+            return {
+              id: `appointment-${appointment.id}`,
+              title: `${appointment.patient?.firstName ?? ""} ${appointment.patient?.lastName ?? ""}`.trim()
+                || "Cita ocupada",
+              start: appointment.appointmentStartDate,
+              end: appointment.appointmentEndDate,
+              backgroundColor: color,
+              borderColor: color,
+              textColor: getContrastColor({ color, theme, autoContrast: true }),
+              display: "block",
+              classNames: [
+                "fc-saved-appointment",
+                "fc-appointment-readonly",
+                `appointment-status-${appointment.status.toLowerCase()}`,
+              ],
+              extendedProps: { fullAppointment: appointment },
+            };
+          }),
         ]);
         setError("");
       })
@@ -77,7 +93,7 @@ export function SpecialistAvailabilityCalendar({
     return () => {
       cancelled = true;
     };
-  }, [range, specialistId, requestKey]);
+  }, [range, specialistId, requestKey, theme]);
 
   function handleDatesSet(info: DatesSetArg) {
     setRange((prev) => calculateDateRange(info, prev) ?? prev);
@@ -128,6 +144,31 @@ export function SpecialistAvailabilityCalendar({
           selectable={Boolean(onSelectRange)}
           selectMirror
           events={events}
+          displayEventEnd
+          eventTimeFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
+          eventContent={(info) => {
+            const appointment = info.event.extendedProps.fullAppointment as SpecialistAppointment | undefined;
+            if (!appointment) {
+              return <div className="fc-event-title">{info.event.title}</div>;
+            }
+            const online = appointment.appointmentMode === "ONLINE";
+            const status = APPOINTMENT_STATUSES[appointment.status];
+            return (
+              <div className="appointment-content"
+                title={`${info.timeText} · ${info.event.title} · ${online ? "Virtual" : "Presencial"}`}>
+                <span className="appointment-time">{info.timeText}</span>
+                <span className="appointment-name">
+                  <span className="appointment-mode" aria-label={online ? "Virtual" : "Presencial"}>
+                    {online ? "V" : "P"}
+                  </span>{" "}
+                  {info.event.title}
+                </span>
+                <span className="appointment-status-label" aria-label={status.label}>
+                  {status.marker}
+                </span>
+              </div>
+            );
+          }}
           datesSet={handleDatesSet}
           select={handleSelect}
         />

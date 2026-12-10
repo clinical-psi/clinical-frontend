@@ -9,7 +9,8 @@ export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const ROLES_CONFIG = [
   { value: "ADMIN", label: "Administrador", color: "red" },
-  { value: "TENANT_ADMIN", label: "Admin. de clínica", color: "orange" },
+  { value: "TENANT_ADMIN", label: "Administrador de clínica", color: "orange" },
+  { value: "TENANT_ASSISTANT", label: "Asistente de clínica", color: "blue" },
   { value: "SPECIALIST", label: "Especialista", color: "teal" },
   { value: "USER", label: "Usuario", color: "gray" },
 ] as const;

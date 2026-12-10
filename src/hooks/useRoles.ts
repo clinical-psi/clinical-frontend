@@ -28,8 +28,10 @@ export function useRoles() {
     return {
       roleNames,
       primaryRole,
+      // Operational management, not access to clinical records or dashboard.
       isAdmin:
-        primaryRole === ROLES.ADMIN || primaryRole === ROLES.TENANT_ADMIN,
+        primaryRole === ROLES.ADMIN || primaryRole === ROLES.TENANT_ADMIN
+        || primaryRole === ROLES.TENANT_ASSISTANT,
       isSpecialist: primaryRole === ROLES.SPECIALIST,
       can,
       menuItems,

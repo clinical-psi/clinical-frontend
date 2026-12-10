@@ -1,6 +1,7 @@
 export const ROLES = {
   ADMIN: "ADMIN",
   TENANT_ADMIN: "TENANT_ADMIN",
+  TENANT_ASSISTANT: "TENANT_ASSISTANT",
   SPECIALIST: "SPECIALIST",
   USER: "USER",
 } as const;
@@ -11,6 +12,7 @@ export type RoleName = (typeof ROLES)[keyof typeof ROLES];
 export const ROLE_PRIORITY: RoleName[] = [
   ROLES.ADMIN,
   ROLES.TENANT_ADMIN,
+  ROLES.TENANT_ASSISTANT,
   ROLES.SPECIALIST,
   ROLES.USER,
 ];

@@ -27,8 +27,10 @@ import { IconInfoCircle } from "@tabler/icons-react";
 import { useOnceEffect } from "../../hooks/useOnceEffect";
 import { useRoles } from "../../hooks/useRoles";
 import { isFeatureEnabled } from "../../config/features";
-import { SpecialistAvailabilityManager } from "../availability/SpecialistAvailabilityManager";
+import { SpecialistAvailabilityManager, type AvailabilitySection } from "../availability/SpecialistAvailabilityManager";
 import { SpecialistAccessPanel } from "./SpecialistAccessPanel";
+import { SpecialistCompensation } from "./SpecialistCompensation";
+import { SectionNavigation } from "../../components/SectionNavigation";
 
 type SpecialistEditFormProps = {
   editingSpecialistId?: string;
@@ -42,11 +44,17 @@ export function SpecialistEditForm({
   onSaveSuccess,
 }: SpecialistEditFormProps) {
   const canManageAccess = useRoles().can("specialists.access");
+  const isAdmin = useRoles().isAdmin;
   const canManageAvailability =
     useRoles().can("availability.manage") && isFeatureEnabled("scheduling");
   const [error, setError] = useState("");
   const [showValidationErrors, setShowValidationErrors] = useState(false); // Para disparar los errores en los inputs
   const [saving, setSaving] = useState(false);
+  const [selectedSection, setSelectedSection] = useState("general");
+  const availabilitySection: AvailabilitySection | undefined =
+    selectedSection === "availability.calendar" ? "calendar"
+      : selectedSection === "availability.exceptions" ? "exceptions"
+        : selectedSection === "availability.schedule" ? "schedule" : undefined;
   const toast = useToast();
   const [specialistForm, setSpecialistForm] = useState({
     firstName: "",
@@ -147,7 +155,7 @@ export function SpecialistEditForm({
       email: specialistForm.email.trim() || undefined,
       phoneNumber: specialistForm.phoneNumber.trim() || undefined,
       notes: specialistForm.notes.trim() || undefined,
-      inviteAccess: !editingSpecialistId && inviteAccess || undefined,
+      inviteAccess: (!editingSpecialistId && inviteAccess) || undefined,
     };
 
     setSaving(true);
@@ -160,11 +168,13 @@ export function SpecialistEditForm({
           await specialistService.uploadPhoto(created.id, pendingPhoto);
         }
       }
-      toast.success(editingSpecialistId
-        ? "Especialista actualizado satisfactoriamente"
-        : inviteAccess
-          ? "Especialista registrado e invitación enviada satisfactoriamente"
-          : "Especialista registrado satisfactoriamente");
+      toast.success(
+        editingSpecialistId
+          ? "Especialista actualizado satisfactoriamente"
+          : inviteAccess
+            ? "Especialista registrado con acceso al sistema"
+            : "Especialista registrado satisfactoriamente",
+      );
       onSaveSuccess();
     } catch (requestError) {
       setError(
@@ -178,26 +188,43 @@ export function SpecialistEditForm({
   }
 
   return (
-    <Container size="lg" py="xl">
+    <Container fluid px={{ base: "md", sm: "xl" }} py="xl">
       <Paper shadow="sm" p="lg" radius="md" mb="lg">
         {/* Header */}
         <Group justify="space-between" mb="lg">
           <Title order={2}>
-            {editingSpecialistId ? "Editar Especialista" : "Nuevo Especialista"}
+            {editingSpecialistId
+              ? `${specialistForm.firstName} ${specialistForm.lastName}`
+              : "Nuevo Especialista"}
           </Title>
           <Button variant="default" onClick={onCancel} disabled={saving}>
             Volver a especialistas
           </Button>
         </Group>
 
-        <Tabs defaultValue="general" keepMounted={false}>
-          <Tabs.List>
-            <Tabs.Tab value="general">Datos generales</Tabs.Tab>
-            {editingSpecialistId && canManageAvailability && (
-              <Tabs.Tab value="availability">Disponibilidad</Tabs.Tab>
-            )}
-            <Tabs.Tab value="configuration">Configuración</Tabs.Tab>
-          </Tabs.List>
+        <SectionNavigation
+          label="Secciones del especialista"
+          defaultValue="general"
+          value={selectedSection}
+          onChange={setSelectedSection}
+          sections={[
+            { value: "general", label: "Datos generales" },
+            ...(editingSpecialistId && canManageAvailability
+              ? [{
+                value: "availability", label: "Disponibilidad",
+                children: [
+                  { value: "availability.calendar", label: "Calendario" },
+                  { value: "availability.exceptions", label: "Excepciones" },
+                  { value: "availability.schedule", label: "Horario semanal" },
+                ],
+              }]
+              : []),
+            { value: "configuration", label: "Configuración" },
+            ...(editingSpecialistId && isAdmin
+              ? [{ value: "compensation", label: "Pago al especialista" }]
+              : []),
+          ]}
+        >
           <Tabs.Panel value="general" pt="md">
             {/* Formulario */}
             <form onSubmit={handleSpecialistSubmit} noValidate>
@@ -347,52 +374,86 @@ export function SpecialistEditForm({
                   }
                 />
 
-                {canManageAccess && (editingSpecialistId ? (
-                  <SpecialistAccessPanel specialistId={editingSpecialistId}
-                    disabled={saving} />
-                ) : (
-                  <Paper withBorder p="md" radius="md">
-                    <Radio.Group label="Acceso al sistema" value={inviteAccess ? "invite" : "none"}
-                      onChange={(value) => setInviteAccess(value === "invite")}>
-                      <Stack gap="sm" mt="sm">
-                        <Radio value="none" label="Sin acceso por ahora"
-                          description="Recepción o administración gestionará su agenda." />
-                        <Radio value="invite" label="Invitar a acceder"
-                          description="Recibirá un enlace en su correo de contacto. Si ya tiene cuenta, la reutilizará al aceptar." />
-                      </Stack>
-                    </Radio.Group>
-                  </Paper>
-                ))}
+                {canManageAccess &&
+                  (editingSpecialistId ? (
+                    <SpecialistAccessPanel
+                      key={editingSpecialistId}
+                      specialistId={editingSpecialistId}
+                      disabled={saving}
+                    />
+                  ) : (
+                    <Paper withBorder p="md" radius="md">
+                      <Radio.Group
+                        label="Acceso al sistema"
+                        value={inviteAccess ? "invite" : "none"}
+                        onChange={(value) =>
+                          setInviteAccess(value === "invite")
+                        }
+                      >
+                        <Stack gap="sm" mt="sm">
+                          <Radio
+                            value="none"
+                            label="Sin acceso por ahora"
+                            description="Recepción o administración gestionará su agenda."
+                          />
+                          <Radio
+                            value="invite"
+                            label="Brindar acceso al sistema"
+                            description="Recibirá una contraseña temporal en su correo. Si ya tiene cuenta en esta clínica, conservará su contraseña."
+                          />
+                        </Stack>
+                      </Radio.Group>
+                    </Paper>
+                  ))}
 
                 {/* Botones de acción */}
                 <Group justify="flex-end" mt="lg">
-                  <Button variant="default" onClick={onCancel} disabled={saving}>
+                  <Button
+                    variant="default"
+                    onClick={onCancel}
+                    disabled={saving}
+                  >
                     Cancelar
                   </Button>
                   <Button type="submit" loading={saving}>
-                    {!editingSpecialistId && inviteAccess ? "Guardar e invitar" : "Guardar especialista"}
+                    {!editingSpecialistId && inviteAccess
+                      ? "Guardar y brindar acceso"
+                      : "Guardar especialista"}
                   </Button>
                 </Group>
               </Stack>
             </form>
           </Tabs.Panel>
           {editingSpecialistId && canManageAvailability && (
-            <Tabs.Panel value="availability" pt="md">
-              <SpecialistAvailabilityManager specialistId={editingSpecialistId} />
+            <Tabs.Panel value={availabilitySection ? selectedSection : "availability"} pt="md">
+              <SpecialistAvailabilityManager
+                specialistId={editingSpecialistId}
+                section={availabilitySection}
+              />
             </Tabs.Panel>
           )}
           <Tabs.Panel value="configuration">
-            {editingSpecialistId ? <SpecialistConfig
-              key={editingSpecialistId}
-              editingSpecialistId={editingSpecialistId}
-              saving={saving}
-              onCancel={() => {}}
-              onSaveSuccess={onSaveSuccess}
-            /> : <Text pt="md">Guarda al especialista antes de configurar su agenda.</Text>}
+            {editingSpecialistId ? (
+              <SpecialistConfig
+                key={editingSpecialistId}
+                editingSpecialistId={editingSpecialistId}
+                saving={saving}
+                onCancel={() => {}}
+                onSaveSuccess={onSaveSuccess}
+              />
+            ) : (
+              <Text pt="md">
+                Guarda al especialista antes de configurar su agenda.
+              </Text>
+            )}
           </Tabs.Panel>
-        </Tabs>
+          {editingSpecialistId && isAdmin && (
+            <Tabs.Panel value="compensation" pt="md">
+              <SpecialistCompensation specialistId={editingSpecialistId} />
+            </Tabs.Panel>
+          )}
+        </SectionNavigation>
       </Paper>
-
     </Container>
   );
 }

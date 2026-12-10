@@ -33,7 +33,7 @@ export type CreatePatientRequest = {
   email: string | null;
   birthdate?: string | null;
   notes?: string;
-  phoneNumber?: string;
+  phoneNumber?: string | null;
   appointmentPlans?: Array<{
     feeAmount: string;
     currencyCode: string;

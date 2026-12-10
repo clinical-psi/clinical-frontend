@@ -9,3 +9,9 @@ export type CreateUser = {
 export type CreateRole = {
   roleName: string;
 };
+
+export type CreateUserResponse = {
+  userId: string | number;
+  email: string;
+  temporaryPassword: string | null;
+};

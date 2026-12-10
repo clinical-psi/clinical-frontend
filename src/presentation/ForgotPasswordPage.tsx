@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { authService } from "../services/authService";
+import { getAccountTenants } from "../data/http/authApi";
+import type { TenantChoice } from "../types/auth";
 import "./LoginPage.css";
 
 type Step = "email" | "otp" | "password" | "done";
@@ -14,6 +16,8 @@ export function ForgotPasswordPage({ onBack }: { onBack: () => void }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
+  const [tenants, setTenants] = useState<TenantChoice[]>([]);
+  const [tenantId, setTenantId] = useState("");
 
   async function run(action: () => Promise<void>, fallback: string) {
     setError("");
@@ -31,7 +35,17 @@ export function ForgotPasswordPage({ onBack }: { onBack: () => void }) {
   function sendCode(event?: FormEvent) {
     event?.preventDefault();
     return run(async () => {
-      await authService.forgotPassword(email.trim());
+      let selectedTenantId = tenantId ? Number(tenantId) : undefined;
+      if (!selectedTenantId) {
+        const choices = await getAccountTenants(email.trim());
+        if (choices.length > 1) {
+          setTenants(choices);
+          return;
+        }
+        selectedTenantId = choices[0]?.tenantId;
+        setTenantId(selectedTenantId ? String(selectedTenantId) : "");
+      }
+      await authService.forgotPassword(email.trim(), selectedTenantId);
       setStep("otp");
       setOtp("");
       setInfo(`Enviamos un código de verificación a ${email.trim()}`);
@@ -41,7 +55,7 @@ export function ForgotPasswordPage({ onBack }: { onBack: () => void }) {
   function verifyCode(event: FormEvent) {
     event.preventDefault();
     return run(async () => {
-      const response = await authService.verifyOtp(email.trim(), otp.trim());
+      const response = await authService.verifyOtp(email.trim(), otp.trim(), tenantId ? Number(tenantId) : undefined);
       setResetToken(response.resetToken);
       setStep("password");
     }, "Código inválido o expirado");
@@ -58,7 +72,7 @@ export function ForgotPasswordPage({ onBack }: { onBack: () => void }) {
       return;
     }
     return run(async () => {
-      await authService.resetPassword(email.trim(), resetToken, newPassword);
+      await authService.resetPassword(email.trim(), resetToken, newPassword, tenantId ? Number(tenantId) : undefined);
       setStep("done");
     }, "No se pudo restablecer la contraseña");
   }
@@ -79,12 +93,24 @@ export function ForgotPasswordPage({ onBack }: { onBack: () => void }) {
                 id="fp-email"
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => { setEmail(e.target.value); setTenants([]); setTenantId(""); }}
                 placeholder="tu@email.com"
                 disabled={loading}
                 required
               />
             </div>
+            {tenants.length > 1 && (
+              <div className="form-group">
+                <label htmlFor="fp-tenant">Clínica</label>
+                <select id="fp-tenant" value={tenantId} required disabled={loading}
+                  onChange={(event) => setTenantId(event.currentTarget.value)}>
+                  <option value="">Selecciona tu clínica</option>
+                  {tenants.map((tenant) => (
+                    <option key={tenant.tenantId} value={tenant.tenantId}>{tenant.tenantName}</option>
+                  ))}
+                </select>
+              </div>
+            )}
             <button type="submit" disabled={loading} aria-busy={loading} className="login-button">
               {loading ? "Enviando..." : "Enviar código"}
             </button>

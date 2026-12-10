@@ -1,20 +1,29 @@
 import { get, post, put, patch } from "./httpClient";
+import type { AppointmentMode } from "./appointmentsApi";
 
 export type LocationHallOption = {
   id: number;
   locationId: number;
   name: string;
   hallName: string;
+  appointmentMode: AppointmentMode;
 };
+
+export type LocationCurrency = "PEN" | "USD" | "EUR";
 
 export type LocationHall = {
   id: number;
   hallName: string;
+  hourlyPrice: number | null;
+  currencyCode: LocationCurrency;
+  appointmentMode: AppointmentMode;
 };
 
 export type Location = {
   id: number;
   name: string;
+  hourlyPrice: number | null;
+  currencyCode: LocationCurrency;
   halls: LocationHall[];
   address: string;
   longitude: number | null;
@@ -23,8 +32,9 @@ export type Location = {
   status: "ACTIVE" | "INACTIVE";
 };
 
-export type WriteLocationRequest = Pick<Location, "address" | "name"> & {
-  halls: Array<{ id?: number; hallName: string }>;
+export type WriteLocationRequest = Pick<Location, "address" | "name" | "hourlyPrice" | "currencyCode"> & {
+  applyPriceToAllHalls: boolean;
+  halls: Array<Omit<LocationHall, "id"> & { id?: number }>;
 };
 
 export type LocationPage = {
@@ -42,8 +52,13 @@ export type LocationFilters = {
   status?: Location["status"];
 };
 
-export function formatLocationLabel(location: Pick<LocationHallOption, "name" | "hallName">) {
-  return [location.name, location.hallName].filter(Boolean).join(" - ");
+export function formatLocationLabel(
+  location: Pick<LocationHallOption, "name" | "hallName"> & Partial<Pick<LocationHallOption, "appointmentMode">>,
+) {
+  const name = [location.name, location.hallName].filter(Boolean).join(" - ");
+  return location.appointmentMode
+    ? `${name} (${location.appointmentMode === "ONLINE" ? "Virtual" : "Presencial"})`
+    : name;
 }
 
 export const locationsApi = {

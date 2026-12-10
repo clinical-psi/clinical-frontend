@@ -18,5 +18,8 @@ export const appointmentService = {
   },
 
   transition: appointmentsApi.transition,
+  updatePayment: appointmentsApi.updatePayment,
+  amounts: appointmentsApi.amounts,
   history: appointmentsApi.history,
+  meetLink: appointmentsApi.meetLink,
 };

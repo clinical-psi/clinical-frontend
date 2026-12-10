@@ -63,8 +63,11 @@ export function LoginPage() {
   return (
     <div className="login-container">
       <div className="login-box">
-        <h1>Sistema Clínico</h1>
-        <form onSubmit={handleSubmit}>
+        <header className="login-brand">
+          <img src="/mindo-logo.svg" alt="Mindo" width={214} height={64} />
+          <p>Más espacio para cuidar.</p>
+        </header>
+        <form onSubmit={handleSubmit} aria-label="Iniciar sesión">
           <div className="form-group">
             <label htmlFor="email">Correo Electrónico</label>
             <input
@@ -113,9 +116,6 @@ export function LoginPage() {
             {loading ? "Iniciando sesión..." : "Iniciar Sesión"}
           </button>
           <div className="login-links">
-            <button type="button" className="link-button" onClick={() => setRegistering(true)}>
-              Registrar mi clínica
-            </button>
             <button
               type="button"
               className="link-button"
@@ -125,6 +125,12 @@ export function LoginPage() {
             </button>
           </div>
         </form>
+        <div className="login-registration">
+          <p>¿Tu clínica aún no usa Mindo?</p>
+          <button type="button" className="link-button" onClick={() => setRegistering(true)}>
+            Registrar mi clínica
+          </button>
+        </div>
       </div>
     </div>
   );

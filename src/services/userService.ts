@@ -1,5 +1,5 @@
 import { usersApi } from "../data/http/usersApi";
-import type { CreateUser } from "../types/create-user";
+import type { CreateUser, CreateUserResponse } from "../types/create-user";
 import type { GetUser, UserPage } from "../types/get-user";
 
 export const userService = {
@@ -15,7 +15,7 @@ export const userService = {
     return usersApi.update(userId, user);
   },
 
-  async create(user: CreateUser): Promise<GetUser> {
+  async create(user: CreateUser): Promise<CreateUserResponse> {
     return usersApi.create(user);
   },
 

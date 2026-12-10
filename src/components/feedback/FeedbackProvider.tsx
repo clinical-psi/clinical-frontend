@@ -20,7 +20,7 @@ const TOAST_DURATION: Record<ToastSeverity, number> = {
 
 const TOAST_COLOR: Record<ToastSeverity, string> = {
   success: "#45814B",
-  info: "#3D5F8F",
+  info: "#3B5BDB",
   warning: "#A07D32",
   error: "#A24036",
 };
@@ -127,8 +127,9 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
             minWidth: 320,
             maxWidth: 560,
             alignItems: "center",
-            borderRadius: "8px",
-            boxShadow: "0 8px 24px rgba(15, 22, 32, 0.18)",
+            borderRadius: "14px",
+            fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
+            boxShadow: "0 8px 24px rgba(36, 48, 99, 0.16)",
             backgroundColor: toast ? TOAST_COLOR[toast.severity] : undefined,
           }}
         >

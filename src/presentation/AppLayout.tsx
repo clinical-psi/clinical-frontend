@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Drawer } from "@mantine/core";
 import { useMediaQuery, useReducedMotion } from "@mantine/hooks";
-import { IconMenu2 } from "@tabler/icons-react";
+import { IconLogout, IconMenu2, IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from "@tabler/icons-react";
 import { useAuth } from "../hooks/useAuth";
 import { useRoles } from "../hooks/useRoles";
 import type { MenuItemId } from "../config/permissions";
@@ -20,6 +20,7 @@ export function AppLayout({
   const { user, logout } = useAuth();
   const { menuItems } = useRoles();
   const [menuOpened, setMenuOpened] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const reducedMotion = useReducedMotion();
   const isCompact = useMediaQuery("(max-width: 63.99em)", undefined, {
     getInitialValueInEffect: false,
@@ -39,11 +40,9 @@ export function AppLayout({
   const navigation = (
     <>
       <div className="brand">
-        <span className="brand-mark" aria-hidden="true">
-          TC
-        </span>
+        <img src="/favicon.svg" width={42} height={42} alt="" />
         <div>
-          <strong>Terapia Cercana</strong>
+          <strong>Mindo</strong>
           <span>Gestión clínica</span>
         </div>
       </div>
@@ -60,11 +59,13 @@ export function AppLayout({
               setMenuOpened(false);
             }}
             aria-current={activeItem === item.id ? "page" : undefined}
+            aria-label={item.label}
+            title={sidebarCollapsed && !isCompact ? item.label : undefined}
           >
             <span className="nav-icon" aria-hidden="true">
               {item.icon}
             </span>
-            {item.label}
+            <span className="nav-item-label">{item.label}</span>
           </button>
         ))}
       </nav>
@@ -76,8 +77,10 @@ export function AppLayout({
           </p>
           <p className="user-email">{user?.email}</p>
         </div>
-        <button className="logout-button" onClick={logout} type="button">
-          Cerrar sesión
+        <button className="logout-button" onClick={logout} type="button"
+          aria-label="Cerrar sesión" title={sidebarCollapsed && !isCompact ? "Cerrar sesión" : undefined}>
+          <IconLogout size={20} aria-hidden="true" />
+          <span className="logout-label">Cerrar sesión</span>
         </button>
       </div>
     </>
@@ -88,7 +91,21 @@ export function AppLayout({
       <a className="skip-link" href="#main-content">
         Saltar al contenido
       </a>
-      {!isCompact && <aside className="sidebar">{navigation}</aside>}
+      {!isCompact && (
+        <aside id="desktop-navigation" className={`sidebar${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
+          <button className="sidebar-toggle" type="button"
+            onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+            aria-label={sidebarCollapsed ? "Expandir menú principal" : "Colapsar menú principal"}
+            title={sidebarCollapsed ? "Expandir menú principal" : "Colapsar menú principal"}
+            aria-expanded={!sidebarCollapsed}
+            aria-controls="desktop-navigation">
+            {sidebarCollapsed
+              ? <IconLayoutSidebarLeftExpand size={22} aria-hidden="true" />
+              : <IconLayoutSidebarLeftCollapse size={22} aria-hidden="true" />}
+          </button>
+          {navigation}
+        </aside>
+      )}
       {isCompact && (
         <>
           <header className="mobile-header">
@@ -103,8 +120,9 @@ export function AppLayout({
             >
               <IconMenu2 size={24} aria-hidden="true" />
             </button>
+            <img src="/favicon.svg" width={32} height={32} alt="" />
             <div className="mobile-header-title">
-              <strong>Terapia Cercana</strong>
+              <strong>Mindo</strong>
               <span>{activeLabel}</span>
             </div>
           </header>

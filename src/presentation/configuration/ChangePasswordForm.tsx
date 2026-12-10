@@ -1,5 +1,12 @@
 import { useState, type FormEvent } from "react";
-import { Alert, Button, Paper, PasswordInput, Stack } from "@mantine/core";
+import {
+  Alert,
+  Button,
+  PasswordInput,
+  Stack,
+  Text,
+  Title,
+} from "@mantine/core";
 import { authService } from "../../services/authService";
 import {
   errorMessage,
@@ -43,7 +50,13 @@ export function ChangePasswordForm() {
   }
 
   return (
-    <Paper shadow="sm" p="lg" radius="md" maw={480}>
+    <Stack>
+      <div>
+        <Title order={2}>Seguridad</Title>
+        <Text size="sm" c="dimmed">
+          Actualiza la contraseña de tu cuenta.
+        </Text>
+      </div>
       <form onSubmit={handleSubmit}>
         <Stack gap="md">
           {error && (
@@ -53,6 +66,7 @@ export function ChangePasswordForm() {
           )}
           <PasswordInput
             label="Contraseña actual"
+            autoComplete="off"
             required
             value={currentPassword}
             disabled={saving}
@@ -60,6 +74,7 @@ export function ChangePasswordForm() {
           />
           <PasswordInput
             label="Nueva contraseña"
+            autoComplete="off"
             required
             value={newPassword}
             disabled={saving}
@@ -67,6 +82,7 @@ export function ChangePasswordForm() {
           />
           <PasswordInput
             label="Confirmar nueva contraseña"
+            autoComplete="off"
             required
             value={confirmPassword}
             disabled={saving}
@@ -77,6 +93,6 @@ export function ChangePasswordForm() {
           </Button>
         </Stack>
       </form>
-    </Paper>
+    </Stack>
   );
 }

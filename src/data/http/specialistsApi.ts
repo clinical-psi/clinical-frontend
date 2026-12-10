@@ -1,4 +1,5 @@
-import { get, post, del, patch, putForm } from "./httpClient";
+import { get, post, del, patch, put, putForm } from "./httpClient";
+import type { CurrencyCode } from "./plansApi";
 import type {
   Specialist,
   SpecialistAppointment,
@@ -21,15 +22,49 @@ export type GoogleCalendarConnection = {
   connectedAt: string | null;
   lastSyncedAt: string | null;
   lastSyncError: string | null;
+  calendarId: string | null;
+  destinationSelected: boolean;
+  requiresPermissionReset: boolean;
+  recreationPending: boolean;
+  totalAppointments: number;
+  pendingAppointments: number;
 };
-export type SpecialistAccessAction = "invite" | "resend" | "cancel" | "revoke" | "restore";
+export type SpecialistAccessAction = "grant" | "revoke";
+export type CompensationMode = "PER_SESSION" | "MONTHLY" | "FORTNIGHTLY";
+export type SpecialistCompensation = {
+  mode: CompensationMode | null;
+  amount: number | null;
+  virtualSessionAmount: number | null;
+  inpersonSessionAmount: number | null;
+  currencyCode: CurrencyCode | null;
+};
+export type SpecialistCompensationInput = {
+  currencyCode: CurrencyCode;
+} & (
+  | { mode: "PER_SESSION"; virtualSessionAmount: string; inpersonSessionAmount: string }
+  | { mode: "MONTHLY" | "FORTNIGHTLY"; amount: string }
+);
+
+export type SpecialistConfigurationRequest = {
+  agendaColor: string;
+  notifyOnAppointment: boolean;
+  canScheduleAppointments?: boolean;
+};
 
 export const specialistsApi = {
+  getCompensation: (id: string) =>
+    get<SpecialistCompensation>(`/specialists/${id}/compensation`),
+  updateCompensation: (id: string, input: SpecialistCompensationInput) =>
+    put<SpecialistCompensation>(`/specialists/${id}/compensation`, input),
+  updateConfiguration: (id: string, request: SpecialistConfigurationRequest) =>
+    patch<Specialist>(`/specialists/${id}/configuration`, request),
+  updateSchedulingPermission: (id: string, canScheduleAppointments: boolean) =>
+    patch<Specialist>(`/specialists/${id}/scheduling-permission`, { canScheduleAppointments }),
   getSelfProfile: () => get<SelfSpecialist>("/specialists/me/profile"),
   activateSelf: () => post<{ id: number }>("/specialists/me/activate", {}),
   getAccess: (id: string) => get<SpecialistAccess>(`/specialists/${id}/access`),
-  changeAccess: (id: string, action: SpecialistAccessAction, email?: string) =>
-    post<SpecialistAccess>(`/specialists/${id}/access/${action}`, email ? { email } : {}),
+  changeAccess: (id: string, action: SpecialistAccessAction) =>
+    post<SpecialistAccess>(`/specialists/${id}/access/${action}`, {}),
   getGoogleCalendar: (id: string) =>
     get<GoogleCalendarConnection>(`/specialists/${id}/google-calendar`),
   startGoogleCalendarAuthorization: (id: string) =>

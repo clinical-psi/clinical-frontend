@@ -4,6 +4,8 @@ export type Specialist = {
   lastName: string;
   shortName: string;
   agendaColor?: string;
+  canScheduleAppointments?: boolean;
+  notifyOnAppointment?: boolean;
   user?: {
     userId: string;
     email?: string | null;
@@ -16,6 +18,10 @@ export type Specialist = {
 
 export type SpecialistAppointment = {
   status: import("../data/http/appointmentsApi").AppointmentStatus;
+  appointmentMode: import("../data/http/appointmentsApi").AppointmentMode;
+  specialist?: {
+    agendaColor?: string;
+  };
   id: string;
   appointmentStartDate: string;
   appointmentEndDate: string;
