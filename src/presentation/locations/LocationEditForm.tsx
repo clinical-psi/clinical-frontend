@@ -37,7 +37,6 @@ const newHallRow = (): HallRow => ({
   hallName: "",
   hourlyPrice: null,
   currencyCode: "PEN",
-  appointmentMode: "INPERSON",
 });
 
 const CURRENCIES = [
@@ -123,7 +122,6 @@ export function LocationEditForm({ locationId, onCancel, onSaved }: Props) {
               hallName: hall.hallName,
               hourlyPrice: hall.hourlyPrice,
               currencyCode: hall.currencyCode,
-              appointmentMode: hall.appointmentMode,
             })),
             address: location.address ?? "",
           });
@@ -148,10 +146,9 @@ export function LocationEditForm({ locationId, onCancel, onSaved }: Props) {
       hourlyPrice: form.hourlyPrice,
       currencyCode: form.currencyCode,
       applyPriceToAllHalls: form.applyPriceToAllHalls,
-      halls: form.halls.map(({ id, hallName, hourlyPrice, currencyCode, appointmentMode }) => ({
+      halls: form.halls.map(({ id, hallName, hourlyPrice, currencyCode }) => ({
         id,
         hallName: hallName.trim(),
-        appointmentMode,
         hourlyPrice: form.applyPriceToAllHalls ? form.hourlyPrice : hourlyPrice,
         currencyCode: form.applyPriceToAllHalls
           ? form.currencyCode
@@ -330,7 +327,7 @@ export function LocationEditForm({ locationId, onCancel, onSaved }: Props) {
                 {form.halls.map((hall, index) => (
                   <Paper key={hall.key} withBorder p="md" radius="md">
                     <Grid align="flex-end">
-                      <Grid.Col span={{ base: 12, md: 3 }}>
+                      <Grid.Col span={{ base: 12, md: 5 }}>
                         <Group align="flex-end" wrap="nowrap">
                           <TextInput
                             label={`Sala ${index + 1}`}
@@ -353,27 +350,6 @@ export function LocationEditForm({ locationId, onCancel, onSaved }: Props) {
                             required
                           />
                         </Group>
-                      </Grid.Col>
-                      <Grid.Col span={{ base: 12, md: 2 }}>
-                        <Select
-                          label="Modalidad de sala"
-                          data={[
-                            { value: "ONLINE", label: "Virtual" },
-                            { value: "INPERSON", label: "Presencial" },
-                          ]}
-                          value={hall.appointmentMode}
-                          allowDeselect={false}
-                          required
-                          disabled={saving}
-                          onChange={(value) => {
-                            if (value !== "ONLINE" && value !== "INPERSON") return;
-                            setForm((current) => ({
-                              ...current,
-                              halls: current.halls.map((item) => item.key === hall.key
-                                ? { ...item, appointmentMode: value } : item),
-                            }));
-                          }}
-                        />
                       </Grid.Col>
                       <Grid.Col span={{ base: 10, md: 6 }}>
                         <PriceFields

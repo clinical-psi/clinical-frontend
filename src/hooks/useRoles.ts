@@ -13,9 +13,8 @@ export function useRoles() {
   const { user } = useAuth();
 
   return useMemo(() => {
-    const assigned = user?.roles?.map((role) => role.roleName) ?? [];
-    // Sesiones sin roles (p. ej. guardadas antes de este cambio) se tratan como USER.
-    const roleNames = assigned.length > 0 ? assigned : [ROLES.USER];
+    // Una sesión sin roles no recibe ningún permiso ni menú.
+    const roleNames = user?.roles?.map((role) => role.roleName) ?? [];
     const primaryRole = getPrimaryRole(roleNames);
     const can = (permission: Permission) =>
       hasAnyRole(roleNames, PERMISSIONS[permission]);
@@ -30,8 +29,7 @@ export function useRoles() {
       primaryRole,
       // Operational management, not access to clinical records or dashboard.
       isAdmin:
-        primaryRole === ROLES.ADMIN || primaryRole === ROLES.TENANT_ADMIN
-        || primaryRole === ROLES.TENANT_ASSISTANT,
+        primaryRole === ROLES.TENANT_ADMIN || primaryRole === ROLES.TENANT_ASSISTANT,
       isSpecialist: primaryRole === ROLES.SPECIALIST,
       can,
       menuItems,

@@ -293,7 +293,6 @@ export function AppointmentViewModal({
     ? formatLocationLabel({
         name: appointment.locationHall.name || "Sede",
         hallName: appointment.locationHall.hallName || "",
-        appointmentMode: appointment.locationHall.appointmentMode,
       })
     : "No especificada";
 

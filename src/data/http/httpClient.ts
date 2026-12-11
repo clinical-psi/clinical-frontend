@@ -15,7 +15,9 @@ export class HttpError extends Error {
 async function assertOk(response: Response, path: string) {
   if (response.ok) return;
 
-  if ((response.status === 401 || response.status === 403) && !path.startsWith("/auth/")) {
+  // Solo 401 significa sesión inválida. Un 403 es una operación no permitida con una sesión
+  // válida: se informa al usuario sin cerrar su sesión.
+  if (response.status === 401 && !path.startsWith("/auth/")) {
     window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
   }
   let message = `La solicitud fallo con el estado ${response.status}`;

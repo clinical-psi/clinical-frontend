@@ -663,7 +663,6 @@ function AppointmentsCalendar() {
             locationId: appointment.locationHall.locationId,
             name: appointment.locationHall.name ?? "Sede",
             hallName: appointment.locationHall.hallName ?? "",
-            appointmentMode: appointment.locationHall.appointmentMode,
           }
         : null,
     );
