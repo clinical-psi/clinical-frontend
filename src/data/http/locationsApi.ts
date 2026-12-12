@@ -1,12 +1,10 @@
 import { get, post, put, patch } from "./httpClient";
-import type { AppointmentMode } from "./appointmentsApi";
 
 export type LocationHallOption = {
   id: number;
   locationId: number;
   name: string;
   hallName: string;
-  appointmentMode: AppointmentMode;
 };
 
 export type LocationCurrency = "PEN" | "USD" | "EUR";
@@ -16,7 +14,6 @@ export type LocationHall = {
   hallName: string;
   hourlyPrice: number | null;
   currencyCode: LocationCurrency;
-  appointmentMode: AppointmentMode;
 };
 
 export type Location = {
@@ -53,12 +50,9 @@ export type LocationFilters = {
 };
 
 export function formatLocationLabel(
-  location: Pick<LocationHallOption, "name" | "hallName"> & Partial<Pick<LocationHallOption, "appointmentMode">>,
+  location: Pick<LocationHallOption, "name" | "hallName">,
 ) {
-  const name = [location.name, location.hallName].filter(Boolean).join(" - ");
-  return location.appointmentMode
-    ? `${name} (${location.appointmentMode === "ONLINE" ? "Virtual" : "Presencial"})`
-    : name;
+  return [location.name, location.hallName].filter(Boolean).join(" - ");
 }
 
 export const locationsApi = {

@@ -214,8 +214,7 @@ export function LocationsPage() {
                           <Table.Td>
                             {location.halls
                               .map(
-                                (hall) =>
-                                  `${hall.hallName} (${hall.appointmentMode === "ONLINE" ? "Virtual" : "Presencial"})`,
+                                (hall) => hall.hallName,
                               )
                               .join(", ") || "—"}
                           </Table.Td>
