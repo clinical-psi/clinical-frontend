@@ -7,23 +7,45 @@ const ITEMS = [
   { className: "availability-swatch-appointment", label: "Cita agendada" },
 ];
 
+const SUMMARY_LEVELS = [
+  { className: "availability-swatch-level-1", label: "Pocos" },
+  { className: "availability-swatch-level-2", label: "Varios" },
+  { className: "availability-swatch-level-3", label: "Muchos disponibles" },
+];
+
 export function AvailabilityLegend({
   showAppointments = true,
   specialists,
+  summary = false,
 }: {
   showAppointments?: boolean;
   specialists?: Specialist[];
+  summary?: boolean;
 }) {
   return (
     <Group gap="md" wrap="wrap" aria-label="Leyenda del calendario">
+      {summary &&
+        SUMMARY_LEVELS.map((item) => (
+          <Group key={item.className} gap={6} wrap="nowrap">
+            <span
+              className={`availability-swatch ${item.className}`}
+              aria-hidden="true"
+            />
+            <Text size="xs" c="dimmed">
+              {item.label}
+            </Text>
+          </Group>
+        ))}
       {ITEMS.filter(
         (item) =>
-          showAppointments ||
-          item.className !== "availability-swatch-appointment",
+          (showAppointments ||
+            item.className !== "availability-swatch-appointment") &&
+          // In summary view availability/blocks are merged into intensity bands.
+          (!summary || item.className === "availability-swatch-appointment"),
       ).map((item) => (
         <Group key={item.className} gap={6} wrap="nowrap">
           <span
-            className={`availability-swatch ${item.className}${specialists ? " availability-swatch-by-specialist" : ""}`}
+            className={`availability-swatch ${item.className}${specialists && !summary ? " availability-swatch-by-specialist" : ""}`}
             aria-hidden="true"
           />
           <Text size="xs" c="dimmed">
