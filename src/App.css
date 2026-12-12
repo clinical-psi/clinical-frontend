@@ -696,8 +696,10 @@ textarea {
 .fc .fc-saved-appointment.appointment-status-scheduled {
   border-style: dashed;
 }
-.fc .fc-saved-appointment.appointment-status-completed {
-  opacity: 0.65;
+/* Citas cerradas: fondo claro opaco (definido en el evento) y borde del especialista. */
+.fc .fc-saved-appointment.appointment-status-completed,
+.fc .fc-saved-appointment.appointment-status-cancelled {
+  border-left-width: 3px;
 }
 .fc .fc-saved-appointment.appointment-status-no_show {
   background-image: repeating-linear-gradient(
@@ -709,7 +711,6 @@ textarea {
   );
 }
 .fc .fc-saved-appointment.appointment-status-cancelled {
-  opacity: 0.45;
   text-decoration: line-through;
 }
 .fc .fc-saved-appointment .appointment-content {
@@ -818,7 +819,18 @@ textarea {
 }
 .fc .fc-timegrid-event-harness[data-calendar-lane="true"] {
   margin-right: 0 !important;
-  padding: 0 2px;
+}
+/*
+ * FullCalendar deja un margen (0 2.5% 0 2px) en el contenedor de citas que no
+ * existe en el de fondos: los carriles en % quedaban desalineados, sobre todo en
+ * la vista Dia (columna ancha). Con carriles ambos contenedores miden lo mismo y
+ * la cita ocupa exactamente la misma caja que la disponibilidad que reemplaza.
+ */
+.appointments-calendar--lanes .fc .fc-timegrid-col-events {
+  margin: 0;
+}
+.fc .fc-timegrid-event-harness[data-calendar-lane="true"] > .fc-timegrid-event {
+  inset: 1px 2px;
 }
 .fc .fc-bg-event.fc-specialist-availability-blocked {
   background-image: repeating-linear-gradient(
@@ -857,6 +869,116 @@ textarea {
 .availability-swatch-appointment.availability-swatch-by-specialist {
   background: var(--muted);
 }
+
+/* Vista resumida: disponibilidad agregada en bandas por intensidad. */
+.availability-swatch-level-1,
+.fc .fc-bg-event.fc-availability-level-1 {
+  background: color-mix(in srgb, #40c057 12%, transparent);
+}
+.availability-swatch-level-2,
+.fc .fc-bg-event.fc-availability-level-2 {
+  background: color-mix(in srgb, #40c057 22%, transparent);
+}
+.availability-swatch-level-3,
+.fc .fc-bg-event.fc-availability-level-3 {
+  background: color-mix(in srgb, #40c057 34%, transparent);
+}
+.fc .fc-bg-event.fc-availability-summary {
+  opacity: 1;
+  border-left: 3px solid #2f9e44;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.fc .fc-timegrid-bg-harness .fc-bg-event.fc-availability-summary {
+  inset: 1px 2px;
+}
+/*
+ * Vista resumida: cada dia reserva una franja a la derecha para la disponibilidad
+ * y las citas usan el resto, asi el conteo de libres nunca queda tapado.
+ * Los % se resuelven contra el ancho de la columna del dia en ambos contenedores.
+ */
+.appointments-calendar--availability-strip {
+  --summary-strip: clamp(46px, 30%, 84px);
+}
+.appointments-calendar--availability-strip .fc .fc-timegrid-col-events {
+  margin: 0 var(--summary-strip) 0 2px;
+}
+.appointments-calendar--availability-strip
+  .fc
+  .fc-timegrid-bg-harness:has(.fc-availability-summary) {
+  left: calc(100% - var(--summary-strip)) !important;
+  right: 0 !important;
+}
+.availability-summary-badge {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  max-width: calc(100% - 4px);
+  overflow: hidden;
+  z-index: 1;
+  pointer-events: auto;
+  cursor: pointer;
+  border: 1px solid #2f9e44;
+  border-radius: 999px;
+  padding: 0 4px;
+  background: var(--mantine-color-body, #fff);
+  color: #2b8a3e;
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.availability-summary-badge:hover {
+  background: #ebfbee;
+}
+.availability-summary-badge:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Vista mes: contador de especialistas disponibles por dia. */
+.fc .fc-daygrid-day-top {
+  align-items: center;
+}
+.fc-day-availability-count {
+  margin-right: 6px;
+  border-radius: 999px;
+  padding: 0 6px;
+  background: color-mix(in srgb, #40c057 18%, transparent);
+  color: #2b8a3e;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* Vista resumida: tarjetas de cita compactas. */
+.appointments-calendar--summary .fc-timegrid-event .appointment-status-text {
+  display: none;
+}
+.appointments-calendar--summary .fc-timegrid-event .appointment-content {
+  font-size: 0.7rem;
+  line-height: 1.2;
+}
+.appointments-calendar--summary .fc-timegrid-event .appointment-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fc .fc-timegrid-more-link {
+  border-radius: 6px;
+  background: var(--mantine-color-body, #fff);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 0.7rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+.fc .fc-timegrid-more-link-inner {
+  padding: 1px 4px;
+}
+
 .availability-day[data-error="true"] {
   border-color: var(--mantine-color-red-5);
 }

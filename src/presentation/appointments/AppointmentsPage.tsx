@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useMemo,
   useState,
@@ -64,6 +65,23 @@ import { availabilityService } from "../../services/availabilityService";
 import { AvailabilityLegend } from "../availability/AvailabilityLegend";
 import type { AvailabilityCalendarEvent } from "../../types/availability";
 import { APPOINTMENT_STATUSES } from "./appointmentStatus";
+import {
+  aggregateAvailability,
+  availabilityLevel,
+  countAvailableByDay,
+  dayKeyOf,
+  type AvailabilitySegment,
+  type BusyInterval,
+} from "./availabilityAggregation";
+import {
+  AvailabilityPopover,
+  type AvailabilityPopoverTarget,
+} from "./AvailabilityPopover";
+
+/** Hasta este número de especialistas visibles, la vista Semana muestra un carril por cada uno. */
+const MAX_DETAILED_SPECIALISTS = 3;
+// Valor alto en lugar de undefined para desactivar el límite de FullCalendar.
+const UNLIMITED_EVENT_STACK = 1000;
 
 export function AppointmentsPage() {
   return (
@@ -222,6 +240,53 @@ const toEventTime = (value: EventInput["start"]) =>
 const getEventSpecialistId = (event: EventInput) =>
   String(event.extendedProps?.specialistId ?? "");
 
+/*
+ * Recorta los tramos disponibles donde el especialista ya tiene citas: la cita
+ * ocupa ese espacio en su carril en lugar de superponerse a la franja (y a su
+ * etiqueta). Los bloqueos se mantienen completos.
+ */
+function subtractAppointmentsFromAvailability(
+  availability: EventInput[],
+  appointments: EventInput[],
+): EventInput[] {
+  const busyBySpecialist = new Map<string, Array<[number, number]>>();
+  appointments.forEach((appointment) => {
+    const id = getEventSpecialistId(appointment);
+    const list = busyBySpecialist.get(id) ?? [];
+    list.push([toEventTime(appointment.start), toEventTime(appointment.end)]);
+    busyBySpecialist.set(id, list);
+  });
+
+  return availability.flatMap((event) => {
+    if (event.extendedProps?.type === "BLOCKED") return [event];
+    const busy = (busyBySpecialist.get(getEventSpecialistId(event)) ?? [])
+      .slice()
+      .sort((a, b) => a[0] - b[0]);
+    const pieces: Array<[number, number]> = [];
+    let cursor = toEventTime(event.start);
+    const end = toEventTime(event.end);
+    busy.forEach(([busyStart, busyEnd]) => {
+      if (busyEnd <= cursor || busyStart >= end) return;
+      if (busyStart > cursor) pieces.push([cursor, busyStart]);
+      cursor = Math.max(cursor, busyEnd);
+    });
+    if (cursor < end) pieces.push([cursor, end]);
+    if (
+      pieces.length === 1 &&
+      pieces[0][0] === toEventTime(event.start) &&
+      pieces[0][1] === end
+    ) {
+      return [event];
+    }
+    return pieces.map(([pieceStart, pieceEnd], index) => ({
+      ...event,
+      id: `${event.id}-${index}`,
+      start: new Date(pieceStart),
+      end: new Date(pieceEnd),
+    }));
+  });
+}
+
 // Asignacion greedy de columnas para eventos que se cruzan (como FullCalendar).
 function assignOverlapColumns(items: EventInput[]) {
   const layout = new Map<EventInput, OverlapColumn>();
@@ -301,6 +366,25 @@ function syncCalendarLane(content: HTMLElement | null, event: EventApi) {
   harness.dataset.calendarLane = "true";
 }
 
+/*
+ * FullCalendar escucha mousedown/touchstart de forma nativa en su contenedor para
+ * iniciar la selección de horarios. React delega sus eventos en la raíz, que está
+ * por encima del calendario, así que stopPropagation sintético llega tarde: se
+ * corta la propagación con listeners nativos sobre el propio elemento.
+ */
+function stopNativePropagation(event: Event) {
+  event.stopPropagation();
+}
+
+function isolateFromCalendarPointer(element: HTMLElement | null) {
+  if (!element || element.dataset.calendarIsolated) return;
+  element.dataset.calendarIsolated = "true";
+  element.addEventListener("mousedown", stopNativePropagation);
+  element.addEventListener("touchstart", stopNativePropagation, {
+    passive: true,
+  });
+}
+
 function AppointmentsCalendar() {
   const { ref: calendarSizeRef, width: calendarWidth } = useElementSize();
   const theme = useMantineTheme();
@@ -323,6 +407,9 @@ function AppointmentsCalendar() {
     AvailabilityCalendarEvent[]
   >([]);
   const [showAvailability, setShowAvailability] = useState(true);
+  const [viewType, setViewType] = useState("timeGridWeek");
+  const [availabilityTarget, setAvailabilityTarget] =
+    useState<AvailabilityPopoverTarget | null>(null);
   const [showCalendarHelp, setShowCalendarHelp] = useState(false);
   const canViewAvailability = useRoles().can("availability.view");
   const [error, setError] = useState("");
@@ -389,6 +476,9 @@ function AppointmentsCalendar() {
             ?.agendaColor ??
           apt.specialist?.agendaColor ??
           "#4C6EF5";
+        // Citas cerradas: tono claro pero opaco (sin opacity) para que la
+        // disponibilidad de fondo no se transparente a traves de la tarjeta.
+        const closed = apt.status === "COMPLETED" || apt.status === "CANCELLED";
         return {
           id: apt.id,
           title:
@@ -396,9 +486,13 @@ function AppointmentsCalendar() {
             "Cita ocupada",
           start: apt.appointmentStartDate,
           end: apt.appointmentEndDate,
-          backgroundColor: color,
+          backgroundColor: closed
+            ? `color-mix(in srgb, ${color} 30%, #ffffff)`
+            : color,
           borderColor: color,
-          textColor: getContrastColor({ color, theme, autoContrast: true }),
+          textColor: closed
+            ? "#212529"
+            : getContrastColor({ color, theme, autoContrast: true }),
           display: "block",
           classNames: [
             "fc-saved-appointment",
@@ -523,7 +617,8 @@ function AppointmentsCalendar() {
         return {
           ...event,
           id: `availability-${event.id}`,
-          title: `${name} · ${blocked ? "Bloqueado" : "Disponible"}`,
+          // El color ya indica disponibilidad; solo el bloqueo necesita texto.
+          title: `${name} ${blocked ? "· Bloqueado" : "· Disponible"}`,
           display: "background",
           editable: false,
           backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)`,
@@ -542,12 +637,74 @@ function AppointmentsCalendar() {
     [availabilityEvents, specialists],
   );
 
+  const availabilityVisible = canViewAvailability && showAvailability;
+  const isMonthView = viewType.startsWith("dayGrid");
+  // Vista detallada (un carril por especialista) solo cuando los carriles son legibles.
+  const detailedView =
+    viewType === "timeGridDay" ||
+    visibleSpecialists.length <= MAX_DETAILED_SPECIALISTS;
+  const summaryView = !isMonthView && !detailedView;
+
+  // Citas vigentes (no canceladas) que ocupan al especialista en el resumen.
+  const busyIntervals = useMemo<BusyInterval[]>(
+    () =>
+      appointments
+        .filter(
+          (apt) => apt.status !== "CANCELLED" && apt.specialist?.id != null,
+        )
+        .map((apt) => ({
+          specialistId: String(apt.specialist?.id),
+          start: apt.appointmentStartDate,
+          end: apt.appointmentEndDate,
+        })),
+    [appointments],
+  );
+
+  const availabilitySegments = useMemo(
+    () =>
+      availabilityVisible
+        ? aggregateAvailability(availabilityEvents, busyIntervals)
+        : [],
+    [availabilityVisible, availabilityEvents, busyIntervals],
+  );
+  const availableByDay = useMemo(
+    () => countAvailableByDay(availabilitySegments),
+    [availabilitySegments],
+  );
+  const availabilityTotal = Math.max(
+    visibleSpecialists.length,
+    ...availabilitySegments.map((segment) => segment.specialistIds.length),
+  );
+
+  const summaryEvents = useMemo<EventInput[]>(
+    () =>
+      availabilitySegments.map((segment) => ({
+        id: `availability-summary-${segment.id}`,
+        start: segment.start,
+        end: segment.end,
+        display: "background",
+        editable: false,
+        classNames: [
+          "fc-availability-summary",
+          `fc-availability-level-${availabilityLevel(segment.specialistIds.length, availabilityTotal)}`,
+        ],
+        extendedProps: { availabilitySummary: segment },
+      })),
+    [availabilitySegments, availabilityTotal],
+  );
+
   // Cada especialista ocupa un carril; sus citas se dividen en subcolumnas dentro de el.
   const combinedEvents = useMemo<EventInput[]>(() => {
-    const availability =
-      canViewAvailability && showAvailability
-        ? specialistAvailabilityEvents
-        : [];
+    // Mes: la disponibilidad se resume en la celda del día (dayCellContent).
+    if (isMonthView) return events;
+    // Vista resumida: una franja agregada y las citas con el reparto propio de FullCalendar.
+    if (summaryView) return [...summaryEvents, ...events];
+    const availability = availabilityVisible
+      ? subtractAppointmentsFromAvailability(
+          specialistAvailabilityEvents,
+          events,
+        )
+      : [];
     const visibleIds = visibleSpecialists.map((specialist) =>
       String(specialist.id),
     );
@@ -593,11 +750,44 @@ function AppointmentsCalendar() {
     return [...availability.map(placeInLane), ...events.map(placeInLane)];
   }, [
     specialistAvailabilityEvents,
+    summaryEvents,
     events,
     visibleSpecialists,
-    canViewAvailability,
-    showAvailability,
+    availabilityVisible,
+    isMonthView,
+    summaryView,
   ]);
+
+  function openAvailabilityPopover(
+    segment: AvailabilitySegment,
+    x: number,
+    y: number,
+  ) {
+    setAvailabilityTarget({ segment, x, y });
+  }
+
+  const closeAvailabilityPopover = useCallback(
+    () => setAvailabilityTarget(null),
+    [],
+  );
+
+  function handleScheduleFromAvailability(
+    specialistId: string,
+    start: Date,
+    end: Date,
+  ) {
+    setAvailabilityTarget(null);
+    if (!canScheduleAppointments) return;
+    setEditingAppointmentId(null);
+    setEditingLocation(null);
+    setCreateFormData(() => ({
+      ...EMPTY_CREATE_FORM,
+      specialistId,
+      appointmentStartDate: formatToDateTime(start),
+      appointmentEndDate: formatToDateTime(end),
+    }));
+    setIsCreateModalOpen(true);
+  }
 
   function handleSelectRange(selection: DateSelectArg) {
     if (!canScheduleAppointments) {
@@ -621,6 +811,8 @@ function AppointmentsCalendar() {
   }
 
   function handleDatesSet(datesInfo: DatesSetArg) {
+    setViewType(datesInfo.view.type);
+    setAvailabilityTarget(null);
     setCalendarDateRange((prev) => {
       const newRange = calculateDateRange(datesInfo, prev);
       return newRange ?? prev;
@@ -663,7 +855,6 @@ function AppointmentsCalendar() {
             locationId: appointment.locationHall.locationId,
             name: appointment.locationHall.name ?? "Sede",
             hallName: appointment.locationHall.hallName ?? "",
-            appointmentMode: appointment.locationHall.appointmentMode,
           }
         : null,
     );
@@ -681,7 +872,10 @@ function AppointmentsCalendar() {
       appointmentEndDate: formatToDateTime(
         new Date(appointment.appointmentEndDate),
       ),
-      feeAmount: appointment.feeAmount == null ? "" : Number(appointment.feeAmount).toFixed(2),
+      feeAmount:
+        appointment.feeAmount == null
+          ? ""
+          : Number(appointment.feeAmount).toFixed(2),
       currencyCode: appointment.currencyCode ?? "",
       notes: appointment.notes ?? "",
       paidIndicator: appointment.paidIndicator ?? false,
@@ -699,8 +893,10 @@ function AppointmentsCalendar() {
           : String(appointment.sessionNumber),
       legacyPlan:
         appointment.plan?.id != null && appointment.purchaseId == null,
-      serviceId: appointment.serviceId == null ? "" : String(appointment.serviceId),
-      initialServiceId: appointment.serviceId == null ? "" : String(appointment.serviceId),
+      serviceId:
+        appointment.serviceId == null ? "" : String(appointment.serviceId),
+      initialServiceId:
+        appointment.serviceId == null ? "" : String(appointment.serviceId),
       initialServiceName: appointment.serviceName ?? "",
       initialAppointmentMode: appointment.appointmentMode,
       initialFeeAmount: appointment.feeAmount ?? "",
@@ -734,10 +930,14 @@ function AppointmentsCalendar() {
       appointmentMode: f.appointmentMode,
       appointmentStartDate: normalizeCalendarDateTime(f.appointmentStartDate),
       appointmentEndDate: normalizeCalendarDateTime(f.appointmentEndDate),
-      feeAmount: editingAppointmentId && f.initialFeeAmount
-        && f.serviceId === f.initialServiceId && f.appointmentMode === f.initialAppointmentMode
-        && Number(f.feeAmount) === Number(Number(f.initialFeeAmount).toFixed(2))
-        ? f.initialFeeAmount : String(f.feeAmount),
+      feeAmount:
+        editingAppointmentId &&
+        f.initialFeeAmount &&
+        f.serviceId === f.initialServiceId &&
+        f.appointmentMode === f.initialAppointmentMode &&
+        Number(f.feeAmount) === Number(Number(f.initialFeeAmount).toFixed(2))
+          ? f.initialFeeAmount
+          : String(f.feeAmount),
       currencyCode: f.currencyCode,
       notes: f.notes || undefined,
       serviceId: f.serviceId || null,
@@ -855,6 +1055,13 @@ function AppointmentsCalendar() {
             Ayuda del calendario
           </Button>
         </Group>
+        {availabilityVisible && summaryView && (
+          <Text size="xs" c="dimmed" mt="xs">
+            Vista resumida de disponibilidad. Filtra hasta{" "}
+            {MAX_DETAILED_SPECIALISTS} especialistas o usa la vista Día para ver
+            cada agenda.
+          </Text>
+        )}
       </Paper>
       <Modal
         opened={showCalendarHelp}
@@ -884,7 +1091,10 @@ function AppointmentsCalendar() {
                 Cada color identifica la agenda de un especialista según los
                 filtros seleccionados.
               </Text>
-              <AvailabilityLegend specialists={visibleSpecialists} />
+              <AvailabilityLegend
+                specialists={visibleSpecialists}
+                summary={summaryView}
+              />
             </Stack>
           )}
           <Group justify="flex-end">
@@ -936,7 +1146,17 @@ function AppointmentsCalendar() {
           />
           <div
             ref={calendarSizeRef}
-            className="appointments-calendar"
+            className={[
+              "appointments-calendar",
+              summaryView && "appointments-calendar--summary",
+              // La franja lateral solo se reserva si hay disponibilidad que mostrar.
+              summaryView &&
+                availabilityVisible &&
+                "appointments-calendar--availability-strip",
+              !summaryView && !isMonthView && "appointments-calendar--lanes",
+            ]
+              .filter(Boolean)
+              .join(" ")}
             style={{ minHeight: "600px" }}
           >
             <FullCalendar
@@ -966,8 +1186,41 @@ function AppointmentsCalendar() {
                     calendarWidth > 0 && calendarWidth < 850 ? 3 : 4,
                   moreLinkClick: "popover",
                 },
+                // Solo la semana resumida limita citas en paralelo (el resto va a "+N más").
+                // Se acota a timeGridWeek y siempre con valor definido: un undefined no
+                // limpia la opción al cambiar de vista y la vista Día heredaba el límite,
+                // ocultando citas que deben ir en el carril de su especialista.
+                timeGridWeek: {
+                  eventMaxStack: summaryView
+                    ? calendarWidth >= 1400
+                      ? 3
+                      : 2
+                    : UNLIMITED_EVENT_STACK,
+                },
               }}
-              moreLinkContent={({ num }) => `${num} más`}
+              moreLinkContent={({ num }) => `+${num} más`}
+              // Citas cruzadas lado a lado con el mismo ancho (sin cascada superpuesta);
+              // "+N más" ocupa su propia columna. Los carriles no se ven afectados
+              // porque fijan su posicion por CSS.
+              slotEventOverlap={false}
+              dayCellContent={(arg) => {
+                const count = isMonthView
+                  ? availableByDay.get(dayKeyOf(arg.date))
+                  : undefined;
+                return (
+                  <>
+                    {count ? (
+                      <span
+                        className="fc-day-availability-count"
+                        title={`${count} ${count === 1 ? "especialista disponible" : "especialistas disponibles"}`}
+                      >
+                        {count} disp.
+                      </span>
+                    ) : null}
+                    <span>{arg.dayNumberText}</span>
+                  </>
+                );
+              }}
               firstDay={1}
               allDaySlot={false}
               slotMinTime="08:00:00"
@@ -975,6 +1228,7 @@ function AppointmentsCalendar() {
               height="auto"
               events={combinedEvents}
               selectMirror={true}
+              nowIndicator
               selectable={canScheduleAppointments}
               select={handleSelectRange}
               datesSet={handleDatesSet}
@@ -986,11 +1240,42 @@ function AppointmentsCalendar() {
                 hour12: false,
               }}
               eventContent={(info) => {
+                const summary = info.event.extendedProps.availabilitySummary as
+                  | AvailabilitySegment
+                  | undefined;
+                if (summary) {
+                  const count = summary.specialistIds.length;
+                  return (
+                    <button
+                      type="button"
+                      className="availability-summary-badge"
+                      aria-label={`${count} ${count === 1 ? "especialista disponible" : "especialistas disponibles"}, ver detalle`}
+                      ref={isolateFromCalendarPointer}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        openAvailabilityPopover(
+                          summary,
+                          event.clientX,
+                          event.clientY,
+                        );
+                      }}
+                    >
+                      {count} disp.
+                    </button>
+                  );
+                }
                 if (info.event.extendedProps.specialistAvailability) {
                   return (
                     <div
                       className="specialist-availability-content"
                       ref={(element) => syncCalendarLane(element, info.event)}
+                      title={[
+                        info.event.title,
+                        info.timeText,
+                        info.event.extendedProps.reason as string | undefined,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     >
                       <span>{info.event.title}</span>
                       <span className="specialist-availability-time">
@@ -1008,6 +1293,14 @@ function AppointmentsCalendar() {
                 if (!appointment) return;
                 const online = appointment.appointmentMode === "ONLINE";
                 const status = APPOINTMENT_STATUSES[appointment.status];
+                // En la vista resumida la tarjeta es angosta: nombre y primera inicial del apellido.
+                const lastInitial = appointment.patient?.lastName
+                  ?.trim()
+                  .charAt(0);
+                const displayName =
+                  summaryView && appointment.patient?.firstName
+                    ? `${appointment.patient.firstName.trim().split(/\s+/)[0]}${lastInitial ? ` ${lastInitial}.` : ""}`
+                    : info.event.title;
                 return (
                   <div
                     className="appointment-content"
@@ -1022,7 +1315,7 @@ function AppointmentsCalendar() {
                       >
                         {online ? "V" : "P"}
                       </span>{" "}
-                      {info.event.title}
+                      {displayName}
                     </span>
                     <span
                       className="appointment-status-label"
@@ -1040,6 +1333,15 @@ function AppointmentsCalendar() {
           </div>
         </Paper>
       }
+
+      <AvailabilityPopover
+        target={availabilityTarget}
+        specialists={specialists}
+        canSchedule={canScheduleAppointments}
+        now={now}
+        onClose={closeAvailabilityPopover}
+        onSchedule={handleScheduleFromAvailability}
+      />
 
       {/* View Appointment Modal */}
       {selectedAppointment && isViewModalOpen && (

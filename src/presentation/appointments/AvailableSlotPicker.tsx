@@ -52,7 +52,7 @@ export function AvailableSlotPicker({
         toISOStringWithTimezone(start),
         toISOStringWithTimezone(end),
         appointmentMode,
-        appointmentMode === "INPERSON" ? locationHallId || undefined : undefined,
+        locationHallId || undefined,
       )
       .then((data) => {
         if (!cancelled) setResult({ key: requestKey, slots: data, error: "" });

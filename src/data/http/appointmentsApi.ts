@@ -93,7 +93,6 @@ export type Appointment = {
     name?: string;
     hallName?: string;
     address?: string;
-    appointmentMode: AppointmentMode;
   };
 };
 

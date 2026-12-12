@@ -9,7 +9,6 @@ import {
   Loader,
   Modal,
   Pagination,
-  Select,
   Stack,
   Switch,
   Table,
@@ -26,19 +25,26 @@ import {
   useToast,
 } from "../../components/feedback/feedbackContext";
 import { ModalActions } from "../../components/feedback/ModalActions";
+import { useRoles } from "../../hooks/useRoles";
+import { useAuth } from "../../hooks/useAuth";
 
 const PAGE_SIZE = 10;
 const TENANT_ADMIN_ROLE = "TENANT_ADMIN";
-const CLINIC_ROLES = ["TENANT_ADMIN", "TENANT_ASSISTANT"];
-const CLINIC_ROLE_OPTIONS = ROLES_CONFIG.filter((role) =>
-  CLINIC_ROLES.includes(role.value),
-).map(({ value, label }) => ({ value, label }));
+const TENANT_ASSISTANT_ROLE = "TENANT_ASSISTANT";
+const SPECIALIST_ROLE = "SPECIALIST";
+const CLINIC_ROLES = [TENANT_ADMIN_ROLE, TENANT_ASSISTANT_ROLE];
+// Roles que esta pantalla conoce. Especialista solo se conserva: se gestiona desde Especialistas.
+const MANAGEABLE_ROLES = [...CLINIC_ROLES, SPECIALIST_ROLE];
 
-// Solo especialistas y usuarios (no administradores) pueden ganar o perder Admin. de clínica
-function canToggleTenantAdmin(roles: string[]) {
+/**
+ * Modelo de roles: un rol base (Especialista o Asistente) más roles de clínica adicionales.
+ * El interruptor de Asistente solo aparece cuando no es el rol base: especialistas y
+ * administradores sin rol base (p. ej. quien registró la clínica).
+ */
+function assistantIsOptional(originalRoles: string[]) {
   return (
-    !roles.includes("ADMIN") &&
-    (roles.includes("SPECIALIST") || roles.includes("USER"))
+    originalRoles.includes(SPECIALIST_ROLE) ||
+    !originalRoles.includes(TENANT_ASSISTANT_ROLE)
   );
 }
 
@@ -46,6 +52,12 @@ function canToggleTenantAdmin(roles: string[]) {
 function canEditProperties(roles: string[]) {
   return !roles.includes("SPECIALIST");
 }
+
+function isTenantAdmin(user: GetUser) {
+  return user.roles?.some((role) => role.roleName === TENANT_ADMIN_ROLE) ?? false;
+}
+
+const ADMIN_ONLY_HINT = "Solo un administrador de clínica puede modificar a otro administrador";
 
 function RoleBadges({ roles }: { roles?: { roleName: string }[] }) {
   if (!roles || roles.length === 0) {
@@ -95,6 +107,11 @@ export function UsersPanel() {
   const [formError, setFormError] = useState("");
   const toast = useToast();
   const confirm = useConfirm();
+  const { can } = useRoles();
+  const { user: sessionUser } = useAuth();
+  // Solo un administrador de clínica cambia roles o toca a otro administrador
+  // (regla aplicada también en el backend).
+  const canManageAdmins = can("users.manageAdmins");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -186,23 +203,49 @@ export function UsersPanel() {
     setFormError("");
   }
 
-  function toggleTenantAdmin(enabled: boolean) {
+  function toggleRole(roleName: string, enabled: boolean) {
     setSelectedRoles((roles) =>
       enabled
-        ? [
-            ...roles.filter((role) => role !== TENANT_ADMIN_ROLE),
-            TENANT_ADMIN_ROLE,
-          ]
-        : roles.filter((role) => role !== TENANT_ADMIN_ROLE),
+        ? [...roles.filter((role) => role !== roleName), roleName]
+        : roles.filter((role) => role !== roleName),
     );
   }
 
-  const tenantAdminEditable = canToggleTenantAdmin(originalRoles);
   const specialistEditable = canEditProperties(originalRoles);
-  const clinicRoleEditable =
-    editing === null ||
-    (originalRoles.length > 0 &&
-      originalRoles.every((role) => CLINIC_ROLES.includes(role)));
+  const isSpecialistTarget = originalRoles.includes(SPECIALIST_ROLE);
+  const isSelf =
+    !!editing && sessionUser != null && String(sessionUser.userId) === String(editing.userId);
+  const rolesEditable =
+    canManageAdmins &&
+    !isSelf &&
+    (editing === null || originalRoles.every((role) => MANAGEABLE_ROLES.includes(role)));
+  const showAssistantSwitch = editing !== null && assistantIsOptional(originalRoles);
+  const selectedClinicRoles = selectedRoles.filter((role) => CLINIC_ROLES.includes(role));
+  // Quien no es especialista debe conservar al menos un rol de clínica.
+  const isLastClinicRole = (roleName: string) =>
+    !isSpecialistTarget &&
+    selectedClinicRoles.length === 1 &&
+    selectedClinicRoles[0] === roleName;
+  const rolesLockedReason = isSelf
+    ? "No puedes modificar tus propios roles."
+    : !canManageAdmins
+      ? editing === null
+        ? "El usuario se creará como Asistente de clínica."
+        : "Solo un administrador de clínica puede cambiar roles."
+      : "Los roles de este usuario no se pueden modificar.";
+
+  function roleSwitch(roleName: string, label: string, description: string) {
+    const checked = selectedRoles.includes(roleName);
+    return (
+      <Switch
+        label={label}
+        description={description}
+        checked={checked}
+        disabled={checked && isLastClinicRole(roleName)}
+        onChange={(event) => toggleRole(roleName, event.currentTarget.checked)}
+      />
+    );
+  }
 
   async function handleSave() {
     if (editing === undefined || saving || detailLoading || detailError) return;
@@ -235,10 +278,7 @@ export function UsersPanel() {
         );
         await userService.update(editing.userId, request);
       } else {
-        if (
-          selectedRoles.length !== 1 ||
-          !CLINIC_ROLES.includes(selectedRoles[0])
-        ) {
+        if (!selectedRoles.every((role) => CLINIC_ROLES.includes(role))) {
           setFormError(
             "Selecciona Administrador de clínica o Asistente de clínica.",
           );
@@ -361,29 +401,35 @@ export function UsersPanel() {
                     <RoleBadges roles={user.roles} />
                   </Table.Td>
                   <Table.Td>
-                    <Group gap="xs" wrap="nowrap">
-                      <ActionIcon
-                        size="sm"
-                        variant="default"
-                        title="Editar usuario"
-                        aria-label="Editar usuario"
-                        onClick={() => openEdit(user)}
-                      >
-                        <IconEdit size={16} />
-                      </ActionIcon>
-                      <ActionIcon
-                        size="sm"
-                        variant="default"
-                        color="red"
-                        title={user.roles?.some((role) => role.roleName === "SPECIALIST")
-                          ? "Revoca el acceso desde Especialistas" : "Dar de baja"}
-                        aria-label="Dar de baja"
-                        disabled={user.roles?.some((role) => role.roleName === "SPECIALIST")}
-                        onClick={() => handleDeactivate(user)}
-                      >
-                        <IconUserOff size={16} />
-                      </ActionIcon>
-                    </Group>
+                    {!canManageAdmins && isTenantAdmin(user) ? (
+                      <Text size="xs" c="dimmed" title={ADMIN_ONLY_HINT}>
+                        Solo administradores
+                      </Text>
+                    ) : (
+                      <Group gap="xs" wrap="nowrap">
+                        <ActionIcon
+                          size="sm"
+                          variant="default"
+                          title="Editar usuario"
+                          aria-label="Editar usuario"
+                          onClick={() => openEdit(user)}
+                        >
+                          <IconEdit size={16} />
+                        </ActionIcon>
+                        <ActionIcon
+                          size="sm"
+                          variant="default"
+                          color="red"
+                          title={user.roles?.some((role) => role.roleName === "SPECIALIST")
+                            ? "Revoca el acceso desde Especialistas" : "Dar de baja"}
+                          aria-label="Dar de baja"
+                          disabled={user.roles?.some((role) => role.roleName === "SPECIALIST")}
+                          onClick={() => handleDeactivate(user)}
+                        >
+                          <IconUserOff size={16} />
+                        </ActionIcon>
+                      </Group>
+                    )}
                   </Table.Td>
                 </Table.Tr>
               ))}
@@ -473,30 +519,23 @@ export function UsersPanel() {
                 <RoleBadges
                   roles={selectedRoles.map((roleName) => ({ roleName }))}
                 />
-                {clinicRoleEditable ? (
-                  <Select
-                    label="Rol"
-                    required
-                    allowDeselect={false}
-                    data={CLINIC_ROLE_OPTIONS}
-                    value={selectedRoles[0] ?? null}
-                    onChange={(value) => {
-                      if (value && CLINIC_ROLES.includes(value))
-                        setSelectedRoles([value]);
-                    }}
-                  />
-                ) : tenantAdminEditable ? (
-                  <Switch
-                    label="Admin. de clínica"
-                    description="Permite gestionar usuarios y configuración de la clínica."
-                    checked={selectedRoles.includes(TENANT_ADMIN_ROLE)}
-                    onChange={(event) =>
-                      toggleTenantAdmin(event.currentTarget.checked)
-                    }
-                  />
+                {rolesEditable ? (
+                  <Stack gap="xs">
+                    {showAssistantSwitch &&
+                      roleSwitch(
+                        TENANT_ASSISTANT_ROLE,
+                        "Asistente de clínica",
+                        "Gestiona pacientes, citas y especialistas de la clínica.",
+                      )}
+                    {roleSwitch(
+                      TENANT_ADMIN_ROLE,
+                      "Admin. de clínica",
+                      "Permite gestionar usuarios, roles y configuración de la clínica.",
+                    )}
+                  </Stack>
                 ) : (
                   <Text size="xs" c="dimmed">
-                    Los roles de este usuario no se pueden modificar.
+                    {rolesLockedReason}
                   </Text>
                 )}
               </Stack>
