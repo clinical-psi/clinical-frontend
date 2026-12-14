@@ -1346,6 +1346,7 @@ function AppointmentsCalendar() {
       {/* View Appointment Modal */}
       {selectedAppointment && isViewModalOpen && (
         <AppointmentViewModal
+          isAdmin={isAdmin}
           appointment={selectedAppointment}
           onEdit={() => handleEditAppointment(selectedAppointment)}
           onChanged={(updated) => {
@@ -1392,6 +1393,7 @@ function AppointmentsCalendar() {
 }
 
 export interface AppointmentViewModalProps {
+  isAdmin: boolean;
   appointment: Appointment;
   onClose: () => void;
   onEdit: () => void;

@@ -6,12 +6,6 @@ export const registerUser = (request: RegistrationRequest) =>
 
 export const currentSession = () => post<AuthResponse>("/auth/session", {});
 
-export type InvitationPreview = { clinicName: string; email: string; existingAccount: boolean };
-export const previewSpecialistInvitation = (token: string) =>
-  post<InvitationPreview>("/auth/specialist-invitations/preview", { token }, { authenticated: false });
-export const acceptSpecialistInvitation = (token: string, password: string) =>
-  post<void>("/auth/specialist-invitations/accept", { token, password }, { authenticated: false });
-
 export async function loginUser(
   credentials: LoginCredentials,
 ): Promise<LoginResponse> {
