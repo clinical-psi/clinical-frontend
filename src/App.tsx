@@ -10,7 +10,6 @@ import { SettingsPage } from "./presentation/configuration/SettingsPage";
 import { MyAvailabilityPage } from "./presentation/availability/MyAvailabilityPage";
 import { useRoles } from "./hooks/useRoles";
 import type { MenuItemId } from "./config/permissions";
-import { SpecialistInvitationPage } from "./presentation/SpecialistInvitationPage";
 import { DashboardPage } from "./presentation/dashboard/DashboardPage";
 
 function AppContent() {
@@ -34,16 +33,11 @@ function AppContent() {
 }
 
 function App() {
-  const [invitationToken, setInvitationToken] = useState(() =>
-    new URLSearchParams(window.location.hash.slice(1)).get("specialist-invitation"));
   return (
     <AuthProvider>
-      {invitationToken ? <SpecialistInvitationPage token={invitationToken} onClose={() => {
-        window.history.replaceState(null, "", window.location.pathname + window.location.search);
-        setInvitationToken(null);
-      }} /> : <ProtectedRoute>
+      <ProtectedRoute>
         <AppContent />
-      </ProtectedRoute>}
+      </ProtectedRoute>
     </AuthProvider>
   );
 }

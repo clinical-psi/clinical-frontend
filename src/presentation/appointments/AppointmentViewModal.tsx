@@ -44,6 +44,7 @@ import {
 } from "./appointmentStatus";
 
 export function AppointmentViewModal({
+  isAdmin,
   appointment,
   onClose,
   onEdit,
@@ -412,14 +413,17 @@ export function AppointmentViewModal({
               </Text>
             </div>
           )}
-          <div>
-            <Text size="xs" fw={600} c="dimmed" tt="uppercase">
-              Tarifa
-            </Text>
-            <Text>
-              {currencySymbol[appointment.currencyCode || "PEN"]} {formattedFee}
-            </Text>
-          </div>
+          {isAdmin && (
+            <div>
+              <Text size="xs" fw={600} c="dimmed" tt="uppercase">
+                Tarifa
+              </Text>
+              <Text>
+                {currencySymbol[appointment.currencyCode || "PEN"]}{" "}
+                {formattedFee}
+              </Text>
+            </div>
+          )}
 
           {/* Specialist */}
           <div>
